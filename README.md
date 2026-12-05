@@ -141,3 +141,30 @@ python build_net_dashboard.py
 ## License
 
 MIT
+
+---
+
+## 八、更新流程（本地与仓库保持一致）
+
+**仓库是唯一事实来源，本地 skills 目录是它的镜像。**
+
+```bash
+# 0) 动手前先存档
+git add -A && git commit -m "chore: 存档"
+
+# 1) 改文件（只改仓库里的 skills/）
+
+# 2) 提交并推送
+git add -A && git commit -m "feat: ..."
+git push
+
+# 3) 同步到本地 skills 目录（自动校验哈希）
+python sync.py
+
+# 4) 只想知道有没有漂移
+python sync.py --check
+```
+
+`sync.py` 会逐文件比对 sha256，输出「一致 / 不一致」，并在复制后复查；退出码非 0 表示仍有差异。
+
+> 反过来也行：如果你先在本地改了，先把改动搬回仓库再同步，避免两边各改一份。
