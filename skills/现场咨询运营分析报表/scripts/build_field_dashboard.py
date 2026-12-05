@@ -1,0 +1,20 @@
+# -*- coding: utf-8 -*-
+"""把 dashboard_data.json 注入模板，生成单文件看板。"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gd_config import cfg
+
+C = cfg()
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = C["out"]
+
+tpl = open(os.path.join(HERE, "field_template.html"), encoding="utf-8").read()
+data = json.load(open(os.path.join(OUT, "dashboard_data.json"), encoding="utf-8"))
+
+html = tpl.replace("/*__DATA__*/", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+path = os.path.join(OUT, f"现场咨询运营看板_{C['ym']}.html")
+open(path, "w", encoding="utf-8").write(html)
+print(f"已生成 {path}  ({os.path.getsize(path):,} 字节)")

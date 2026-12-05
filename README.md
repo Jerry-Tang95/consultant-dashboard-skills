@@ -1,0 +1,143 @@
+# 咨询师运营看板 · Agent Skills
+
+两个可直接复用的 Agent Skill，用来把院内 CRM 的月度报表变成**单文件、可交互、可下钻**的运营分析看板（左侧导航 + 10 个板块 + 原始数据可查）。
+
+适用于医美／连锁医疗的**现场咨询师**与**网电咨询师**两条线的月度经营分析会。
+
+| Skill | 对象 | 核心口径 | 特色模块 |
+|---|---|---|---|
+| `现场咨询运营分析报表` | 现场咨询师 | 全院 + 整形双口径 | 客群结构、项目×人矩阵、来源分析（一级/二级媒介） |
+| `网电咨询运营分析报表` | 网电咨询师 | 全院 + 整形双口径 | 媒介 × 咨询师矩阵、二级来源下钻 |
+
+> 两条线覆盖同一批客户，**数字不可相加**，各自独立成表。
+
+---
+
+## 一、产物长什么样
+
+单文件 HTML（约 300 KB），双击即开，不需要服务器：
+
+- **总览**：5 个 KPI + 环比、三因子归因瀑布、3 月趋势、板块贡献、客群、转化漏斗、风险清单、结论
+- **① 咨询师总榜**：可排序、点名字跳画像
+- **② 客群结构**：每人 × 新客首次／新客二次／新客／老客，来院／成交／成交率／成交额／人均
+- **③ 项目 × 人矩阵**：板块 × 咨询师，色阶热力
+- **④ 个人画像**：KPI、项目结构、客群明细、新老客构成
+- **⑤ 项目视角**：4 个板块页签，客群拆解 + 咨询师长表
+- **⑥ 来源／媒介分析**：一级媒介全景、咨询师 × 媒介矩阵、二级来源下钻
+- **⑦ 人效结构**：真人数量、有正业绩人数、前 4 人集中度、累计集中度曲线（全名可横向滚动）
+- **⑧ 原始数据**：逐人逐客群明细，可搜索、可导出 CSV
+- **⑨ 口径与校验**：数据来源、闭合校验（逐项对账）
+
+---
+
+## 二、环境要求
+
+- Python **3.10+**（仅用标准库 + 生成 Excel 时需要 `openpyxl`）
+- 能访问院内 CRM 报表引擎（HTTP，默认 `http://<host>:8080/bmsprd/reportJsp`）
+- 不需要浏览器。现场线的全链路脚本可选依赖 Edge + CDP（仅当你要抓浏览器渲染版时）
+
+```bash
+pip install openpyxl   # 可选：导出 Excel 用
+```
+
+---
+
+## 三、安装
+
+把 `skills/` 下的两个目录复制进你的 Agent skills 目录（Hermes 默认 `~/.hermes/skills/productivity/`，Windows 为 `%LOCALAPPDATA%\hermes\skills\productivity\`）：
+
+```bash
+cp -r skills/* ~/.hermes/skills/productivity/
+```
+
+之后 Agent 会自动按 `SKILL.md` 的说明执行。
+
+---
+
+## 四、配置
+
+建一份 `~/.gd-crm/config.json`（Windows：`C:\Users\<你>\.gd-crm\config.json`）：
+
+```json
+{
+  "host": "10.0.0.10:8080",
+  "userid": "你的32位USERID",
+  "out_dir": "/path/to/output",
+  "ym": "2026-11"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `host` | CRM 主机:端口，不要带 `http://` |
+| `userid` | 登录 CRM 后，任意报表页地址栏里 `userid=` 后面那串 32 位大写十六进制 |
+| `out_dir` | 产物目录（会写入 json / html） |
+| `ym` | 报表月份，`YYYY-MM` |
+
+也可以用环境变量覆盖：`GD_CRM_HOST`、`GD_CRM_USERID`、`GD_CRM_OUT`、`GD_CRM_YM`、`GD_CRM_CONFIG`（自定义配置文件路径）。
+
+自检：
+
+```bash
+python scripts/gd_config.py
+```
+
+---
+
+## 五、跑一条线
+
+### 现场
+
+```bash
+cd skills/现场咨询运营分析报表/scripts
+
+# 1) 抓科室表（5 科室 × 月度）
+python fetch_level1.py
+
+# 2) 生成看板数据 + HTML
+python gd_crm_month.py --ym 2026-11 --prev 2026-10
+python build_field_dashboard.py
+```
+
+产物：`<out_dir>/现场咨询运营看板_2026-11.html`
+
+### 网电
+
+```bash
+cd skills/网电咨询运营分析报表/scripts
+
+python net_fetch.py        # 全院表 + 整形科室 + 4 板块 Level2
+python net_dept.py         # Level1/Level2 解析
+python net_hist.py         # 前两个月合计（做环比）
+python net_media_dim.py    # 媒介 × 咨询师（需先跑 net_media_med，见 SKILL.md）
+python net_build_data.py   # 汇总成 net_dashboard_data.json
+python build_net_dashboard.py
+```
+
+产物：`<out_dir>/网电咨询运营看板_2026-11.html`
+
+> 若已跑过现场线，网电看板会自动带上「网电 vs 现场」的对照数字；没跑过也能正常生成，只是对照处留空。
+
+---
+
+## 六、关键口径（踩过的坑）
+
+- **现场与网电不可相加**：同一客户两边各记一次。整形 11 月现场 362/130、网电 364/131，科室实际只有 362/130。
+- **全院版 rpx 忽略 `section`**：`fieldConsultant.rpx` / `netConsultant.rpx` 传任何 section 都返回全院；科室口径只能用 `*Level1.rpx`。
+- **网电媒介必须带 `twolevwd`**：`queryReport.jsp?rpx=NetConsultantMediaChannel.rpx&twolevwd=媒介+咨询师`，不带就是渠道占位分组。
+- **报表小计行的「成交人数」列有缺陷**：取的是该组最后一个咨询师的值，成交必须逐人相加或用去重列。
+- **人数不可跨维度相加**：同一客户会同时出现在多个分类里，金额能闭合、人数不能。
+
+详见各 skill 的 `SKILL.md` 与 `references/`。
+
+---
+
+## 七、脱敏说明
+
+本仓库中的文档示例已脱敏：内网地址、userid、真实姓名与具体金额均替换为占位符或示例值，仅保留结构与比例。**使用时请把 `<你的CRM主机:端口>`、`<你的CRM_USERID>` 换成你自己的配置。**
+
+---
+
+## License
+
+MIT

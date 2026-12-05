@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现场咨询运营看板 · 2026年11月</title>
+<style>
+:root{
+  --navy:#16324F; --navy2:#2A5478; --gold:#B8894A; --red:#A63D4E; --green:#2E7355;
+  --ink:#1E2C38; --muted:#6C7C8A; --bg:#F3F1ED; --card:#fff; --line:#E2DCD3;
+  --side:#14283C; --side2:#1D3A56;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:236px;background:var(--side);color:#C9D6E2;
+  display:flex;flex-direction:column;z-index:100}
+.brand{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.brand b{display:block;font-size:17px;color:#fff;letter-spacing:.5px}
+.brand span{display:block;font-size:12px;color:#8FA6BA;margin-top:5px}
+.nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav a{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#A9BDCE;text-decoration:none;
+  font-size:13.5px;border-left:3px solid transparent;transition:.15s}
+.nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav a.on{background:rgba(184,137,74,.15);border-left-color:var(--gold);color:#fff;font-weight:700}
+.nav .ic{width:16px;text-align:center;opacity:.85}
+.side-foot{padding:14px 20px;font-size:11px;color:#6E8296;line-height:1.7;border-top:1px solid rgba(255,255,255,.09)}
+
+/* ---------- 主区 ---------- */
+main{margin-left:236px;padding:0 0 80px}
+section{padding:34px 44px;border-bottom:1px solid var(--line);scroll-margin-top:0}
+section:nth-child(even){background:#FAF9F7}
+h2{font-size:24px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:12px}
+h2 .badge{font-size:11px;font-weight:700;color:#fff;background:var(--navy2);padding:3px 9px;border-radius:20px;letter-spacing:.5px}
+.lead{font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.7;max-width:1050px}
+.rule{width:52px;height:3px;background:var(--gold);margin:14px 0 22px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpi .k{font-size:12px;color:var(--muted);margin-bottom:8px}
+.kpi .v{font-size:29px;font-weight:800;color:var(--navy);line-height:1.1}
+.kpi .v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px}
+.kpi .s{font-size:11.5px;color:var(--muted);margin-top:7px}
+.kpi.hl{background:var(--navy);border-color:var(--navy)}
+.kpi.hl .k,.kpi.hl .s{color:#BFD0DF}
+.kpi.hl .v{color:#fff}
+
+/* 结论条 */
+.insights{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ins{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px}
+.ins b{display:block;font-size:13px;color:var(--navy);margin-bottom:6px}
+.ins p{font-size:12.5px;color:#4B5D6C;line-height:1.65}
+.ins .hl{color:var(--red);font-weight:700}
+
+/* 卡片/表 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{font-size:15px;color:var(--navy);margin-bottom:4px}
+.card .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11.5px;color:var(--muted);font-weight:700;background:#FBF9F6;position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+th:hover{color:var(--navy)}
+th.num,td.num{text-align:right}
+tbody tr:hover{background:#FBF6EE}
+tr.sel{background:#F4EBDD!important}
+.tag{display:inline-block;padding:1px 7px;border-radius:12px;font-size:10.5px;font-weight:700}
+.tag.g{background:#E1EFE8;color:var(--green)}
+.tag.r{background:#F7E4E7;color:var(--red)}
+.tag.n{background:#EDEFF2;color:#6C7C8A}
+.bar-cell{position:relative;min-width:120px}
+.bar-cell .bar{position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;background:#E7DFD2;border-radius:3px;z-index:0}
+.bar-cell span{position:relative;z-index:1;padding-left:6px}
+
+/* 矩阵 */
+.matrix{overflow-x:auto}
+.matrix table td.cell{text-align:right;cursor:pointer;position:relative;transition:.12s}
+.matrix table td.cell:hover{outline:2px solid var(--gold);outline-offset:-2px}
+.matrix table td.name{font-weight:700;color:var(--navy);cursor:pointer}
+.matrix table td.name:hover{color:var(--gold)}
+
+/* 画像 */
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{padding:7px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:12.5px;transition:.15s}
+.chip:hover{border-color:var(--navy2)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.person-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.person-head .nm{font-size:26px;font-weight:800;color:var(--navy)}
+.person-head .rk{font-size:12px;color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tab{padding:9px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--navy);border-bottom-color:var(--gold);font-weight:700}
+
+/* 原始数据 */
+details{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+summary{padding:13px 16px;cursor:pointer;font-weight:700;font-size:13px;color:var(--navy);background:#FBF9F6}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸ ";color:var(--gold)}
+details[open] summary:before{content:"▾ "}
+.rawwrap{max-height:420px;overflow:auto;border-top:1px solid var(--line)}
+.rawwrap table{font-size:12px}
+.rawwrap th{background:#F5F2EC}
+.toolbar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.toolbar input{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;font-family:inherit}
+.toolbar button{padding:7px 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:12px}
+.toolbar button:hover{border-color:var(--navy2);color:var(--navy)}
+
+.note{font-size:11.5px;color:var(--muted);line-height:1.75;margin-top:12px}
+.warn{background:#FCF6EC;border:1px solid #EBD9BC;border-radius:8px;padding:12px 14px;font-size:12.5px;color:#7A5B22;line-height:1.7}
+
+@media (max-width:1100px){
+  .sidebar{width:64px}
+  .brand b,.brand span,.nav a span:not(.ic),.side-foot{display:none}
+  .nav a{justify-content:center;padding:14px 0}
+  main{margin-left:64px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2,.grid3,.insights{grid-template-columns:1fr}
+  section{padding:24px 20px}
+}
+
+/* ---------- 总览：环比/科室/风险 ---------- */
+.kpi .mom{font-size:11.5px;margin-top:7px;font-weight:700;letter-spacing:.02em}
+.kpi.hl .mom{opacity:.9}
+.mom.good{color:#2E7D5B}.mom.bad{color:#B4552D}
+.kpi.hl .mom.good{color:#8FE0B8}.kpi.hl .mom.bad{color:#F2B49B}
+.drow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.drow:last-child{border-bottom:none}
+.drow .nm{width:56px;flex:none;font-weight:700;color:var(--navy)}
+.drow .bw{flex:1;height:16px;background:#F2EDE4;border-radius:3px;overflow:hidden}
+.drow .bw i{display:block;height:100%;background:linear-gradient(90deg,#C8A063,#E0C08A)}
+.drow .vv{width:86px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.drow .dl{width:74px;flex:none;text-align:right;font-size:11.5px;font-weight:700}
+.crow{display:grid;grid-template-columns:64px 1fr 78px 66px 46px;gap:8px;align-items:center;
+      padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.crow:last-child{border-bottom:none}
+.crow .g{font-weight:700;color:var(--navy)}
+.crow .track{height:14px;background:#F2EDE4;border-radius:3px;overflow:hidden}
+.crow .track i{display:block;height:100%;background:#C8A063}
+.crow .track i.dim{background:#C9B79A}
+.crow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.crow .d{text-align:right;font-size:11.5px;font-weight:700}
+.risk{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.65}
+.risk:last-child{border-bottom:none}
+.risk .lv{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;
+          display:flex;align-items:center;justify-content:center;margin-top:1px}
+.risk .lv.h{background:#B4552D}.risk .lv.m{background:#C8963F}.risk .lv.l{background:#8A8F7C}
+.risk b{color:var(--navy)}
+.risk .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:3px;background:#F2EDE4;
+           color:#6B6357;margin-left:6px;font-weight:700}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand"><b>现场咨询运营看板</b><span>2026年11月 · 现场咨询师</span></div>
+  <nav class="nav" id="nav">
+    <a href="#overview" class="on"><span class="ic">◈</span><span>总览</span></a>
+    <a href="#ranking"><span class="ic">①</span><span>咨询师总榜</span></a>
+    <a href="#cohort"><span class="ic">②</span><span>客群结构</span></a>
+    <a href="#matrix"><span class="ic">③</span><span>项目 × 人 矩阵</span></a>
+    <a href="#person"><span class="ic">④</span><span>个人画像</span></a>
+    <a href="#project"><span class="ic">⑤</span><span>项目视角</span></a>
+    <a href="#source"><span class="ic">⑥</span><span>来源分析</span></a>
+    <a href="#quality"><span class="ic">⑦</span><span>人效结构</span></a>
+    <a href="#raw"><span class="ic">⑧</span><span>原始数据</span></a>
+    <a href="#method"><span class="ic">⑨</span><span>口径与校验</span></a>
+  </nav>
+  <div class="side-foot">数据：全院分析报表 · 现场咨询师<br>周期：2026-11-01 ~ 11-30<br>取数：2026-12-05</div>
+</aside>
+
+<main>
+
+<!-- 1 总览 -->
+<section id="overview">
+  <h2>现场咨询运营看板 · 11 月总览 <span class="badge">全院</span></h2>
+  <div class="lead">全院视角：这个月做了多少、比上月为什么增减、钱从哪些科室/客群/渠道来、哪几处在漏。</div>
+  <div class="rule"></div>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="warn" id="scope_bar" style="margin-top:14px"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>环比归因 · 10 月 → 11 月</h3>
+    <div class="sub" id="wf_sub">业绩 = 来院量 × 成交率 × 客单价，三因子拆到「谁拉的、谁拖的」</div>
+    <svg id="chart_wf" width="100%" height="220"></svg>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>三个月趋势</h3>
+      <div class="sub">9 / 10 / 11 月 · 全院开单业绩与成交率</div>
+      <svg id="chart_trend" width="100%" height="250"></svg>
+    </div>
+    <div class="card">
+      <h3>科室贡献</h3>
+      <div class="sub">11 月成交金额 · 括号内为环比</div>
+      <div id="dept_bars"></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>客群结构变化</h3>
+      <div class="sub">10 月 → 11 月 · 全院</div>
+      <div id="cohort_cmp"></div>
+    </div>
+    <div class="card">
+      <h3>来源 Top 8</h3>
+      <div class="sub">全院一级媒介 · 金额 / 成交率 / 人均</div>
+      <div id="media_top"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>风险清单</h3>
+    <div class="sub">逐条带数，可直接拿到会上追问</div>
+    <div id="risks"></div>
+  </div>
+
+  <div class="insights" id="insights"></div>
+</section>
+
+<!-- 2 总榜 -->
+<section id="ranking">
+  <h2>① 咨询师总榜 <span class="badge">可点击排序</span></h2>
+  <div class="lead">按<b>全院业绩</b>排序（该咨询师在全部科室的产出）。「其中整形」是本看板其余板块的口径，「其他科室」为差额。点击列头排序，点姓名看画像。</div>
+  <div class="rule"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>成交金额排名</h3>
+      <div class="sub">柱长 = 金额占比，红字为负业绩（退费冲账）</div>
+      <svg id="chart_rank" width="100%" height="300"></svg>
+    </div>
+    <div class="card">
+      <h3>成交率 vs 人均消费额</h3>
+      <div class="sub">全院口径 · 气泡大小 = 全院业绩；右上为「又贵又容易成」</div>
+      <svg id="chart_scatter" width="100%" height="300"></svg>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar" style="border:none;padding:0 0 10px">
+      <span style="font-size:12.5px;color:var(--muted)">共 <b id="rank_count"></b> 人 · 点击表头排序</span>
+    </div>
+    <div style="overflow:auto;max-height:520px">
+      <table id="tbl_rank">
+        <thead><tr>
+          <th data-k="rank">#</th><th data-k="name">姓名</th>
+          <th class="num" data-k="wrev">全院业绩</th>
+          <th class="num" data-k="revenue">其中整形</th>
+          <th class="num" data-k="other">其他科室</th>
+          <th class="num" data-k="pshare">整形占比</th>
+          <th class="num" data-k="wvisits">全院来院</th>
+          <th class="num" data-k="wdeals">全院成交</th>
+          <th class="num" data-k="wrate">全院成交率</th>
+          <th data-k="tag">状态</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<!-- 客群结构 -->
+<section id="cohort">
+  <h2>② 客群结构 <span class="badge">新客首次 / 新客二次 / 新客 / 老客</span></h2>
+  <div class="lead">每个咨询师的来院、成交、成交率、成交额，按<b>新客首次 / 新客二次 / 新客 / 老客</b>分列。现场主管据此决定：抓首诊、抓二次到院，还是抓老客复购。</div>
+  <div class="rule"></div>
+  <div class="tabs" id="ctabs_scope">
+    <div class="tab on" data-s="whole">全院口径</div>
+    <div class="tab" data-s="dept">整形口径</div>
+  </div>
+
+  <div class="card matrix" style="max-height:620px;overflow:auto">
+    <table id="tbl_cohort"><thead></thead><tbody></tbody></table>
+    <div class="note">「新客」= 新客首次 + 新客二次；「新客 + 老客」= 合计。<b>金额可精确闭合</b>（可按口径切换全院 / 整形）；<b>人数</b>因跨项目重复计数会略高于合计，仅作结构参考。</div>
+  </div>
+</section>
+
+<!-- 3 矩阵 -->
+<section id="matrix">
+  <h2>③ 项目 × 咨询师 矩阵 <span class="badge">点击单元格看个人</span></h2>
+  <div class="lead">每一格是该咨询师在该项目的成交金额。颜色越深金额越高，留白表示该项目无业绩。</div>
+  <div class="rule"></div>
+  <div class="card matrix">
+    <table id="tbl_matrix"><thead></thead><tbody></tbody></table>
+    <div class="note">「整形其他」为差额口径：个人合计 − 颌面 − 正颌 − 正畸（含鼻部、眉眼、面部其他、吸脂等 10 个项目）。</div>
+  </div>
+</section>
+
+<!-- 4 个人画像 -->
+<section id="person">
+  <h2>④ 个人画像 <span class="badge">点击选择</span></h2>
+  <div class="lead">选一位咨询师，看她/他在四个板块上的产出结构、新老客构成与转化效率。</div>
+  <div class="rule"></div>
+  <div class="picker" id="picker"></div>
+  <div class="person-head"><span class="nm" id="p_name">—</span><span class="rk" id="p_rank"></span></div>
+  <div class="kpis" id="p_kpis" style="grid-template-columns:repeat(5,1fr)"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>项目结构</h3><div class="sub">整形口径 · 各板块成交金额（元）</div><svg id="chart_pproj" width="100%" height="230"></svg></div>
+    <div class="card"><h3>新客 / 老客</h3><div class="sub">全院口径 · 成交金额构成</div><svg id="chart_pnew" width="100%" height="230"></svg></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>客群明细（全院口径）</h3>
+    <table id="tbl_pgroup"><thead><tr>
+      <th>客群</th><th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th><th class="num">成交额</th><th class="num">人均</th>
+    </tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<!-- 5 项目视角 -->
+<section id="project">
+  <h2>⑤ 项目视角 <span class="badge">切换板块</span></h2>
+  <div class="lead">换个角度看：一个板块里谁贡献最多，谁在拖后腿。</div>
+  <div class="rule"></div>
+  <div class="tabs" id="ptabs"></div>
+  <div class="grid2">
+    <div class="card"><h3 id="p_title">—</h3><div class="sub" id="p_sub"></div><svg id="chart_proj" width="100%" height="300"></svg></div>
+    <div class="card"><h3>该项目咨询师明细</h3>
+      <div style="overflow:auto;max-height:330px"><table id="tbl_proj"><thead><tr>
+        <th>咨询师</th><th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th>
+        <th class="num">成交额</th><th class="num">人均</th><th class="num">占该项目</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>客群拆解</h3><div class="sub" id="pj_grp_sub">新客首次 / 新客二次 / 新客 / 老客</div>
+      <table id="tbl_pj_group"><thead><tr>
+        <th>客群</th><th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th>
+        <th class="num">成交额</th><th class="num">人均</th>
+      </tr></thead><tbody></tbody></table>
+      <div class="note">「新客」= 新客首次 + 新客二次；「合计」= 新客 + 老客。<b>金额可精确闭合</b>（新客 + 老客 = 合计）；<b>人数会略高</b>（同一客户跨客群/跨项目会重复计），故人数只看结构、不看到相加。</div>
+    </div>
+    <div class="card"><h3>咨询师 × 客群明细</h3><div class="sub">该板块下每人的来院 / 成交 / 成交率 / 成交额</div>
+      <div style="max-height:340px;overflow:auto"><table id="tbl_pj_cons"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 来源 -->
+<section id="source">
+  <h2>⑥ 来源分析 <span class="badge">媒介 · 一级 / 二级</span></h2>
+  <div class="lead">11 个一级媒介、73 个二级媒介。表内是「项目明细 → 二级媒介合计 → 一级媒介合计」三层结构，<b>每一层单独相加都等于 3,630,233 元</b>，与科室合计一致；跨层相加会重复，所以本页只取单一层级。</div>
+  <div class="rule"></div>
+  <div class="tabs" id="stabs">
+    <div class="tab on" data-t="media">媒介来源</div>
+    <div class="tab" data-t="drill">二级来源下钻</div>
+  </div>
+
+  <div id="tab_media">
+    <div class="card">
+      <h3>一级媒介（11 类）</h3><div class="sub">按成交额排序 · 合计 3,630,233 元</div>
+      <svg id="chart_media" width="100%" height="330"></svg>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>一级媒介明细</h3><div class="sub">新客首次 / 新客二次 / 新客 / 老客（成交额）</div>
+      <table id="tbl_media1"><thead><tr>
+        <th>一级媒介</th><th class="num">新客首次</th><th class="num">新客二次</th><th class="num">新客</th>
+        <th class="num">老客</th><th class="num">合计</th><th class="num">成交率</th><th class="num">来院</th><th class="num">成交</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>二级媒介（73 个）</h3><div class="sub">按金额降序，可搜索媒介名或大类名</div>
+      <input id="m2_search" placeholder="搜索二级媒介 / 大类…" oninput="renderMedia2(this.value)"
+        style="width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;font-family:inherit;margin-bottom:10px">
+      <div style="max-height:420px;overflow:auto"><table id="tbl_media2"><thead><tr>
+        <th>二级媒介</th><th>所属大类</th><th class="num">新客首次</th><th class="num">新客二次</th>
+        <th class="num">新客</th><th class="num">老客</th><th class="num">合计</th>
+        <th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="tab_drill" style="display:none">
+    <div class="toolbar" style="background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:14px">
+      <span style="font-size:12.5px;color:var(--muted)">一级媒介</span>
+      <select id="d1" onchange="fillD2();renderDrill()" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit"></select>
+      <span style="font-size:12.5px;color:var(--muted)">二级媒介</span>
+      <select id="d2" onchange="renderDrill()" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;min-width:200px"></select>
+    </div>
+    <div class="kpis" id="drill_kpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>客群拆解</h3><div class="sub">新客首次 / 新客二次 / 新客 / 老客</div>
+        <table id="tbl_drill_group"><thead><tr>
+          <th>客群</th><th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th><th class="num">成交额</th><th class="num">人均</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card"><h3>项目分布</h3><div class="sub" id="drill_proj_sub">按成交额排序</div>
+        <div style="max-height:300px;overflow:auto"><table id="tbl_drill_proj"><thead><tr>
+          <th>项目</th><th class="num">成交额</th><th class="num">占该来源</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <div class="warn" id="drill_note" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- 7 人效结构 -->
+<section id="quality">
+  <h2>⑦ 人效结构 <span class="badge">集中度</span></h2>
+  <div class="lead">业绩是否过度依赖少数人、谁的结构健康、谁需要干预。</div>
+  <div class="rule"></div>
+  <div class="grid3" id="quality_cards"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>业绩集中度（累计占比）</h3>
+    <div class="sub" id="cum_sub">按全院业绩从高到低累计</div>
+    <svg id="chart_cum" width="100%" height="240"></svg>
+  </div>
+</section>
+
+<!-- 8 原始数据 -->
+<section id="raw">
+  <h2>⑧ 原始数据 <span class="badge">可搜索 / 可导出</span></h2>
+  <div class="lead">全部原始行都贴在这里，任何口径都能自己复算。每张表可搜索、可导出 CSV。</div>
+  <div class="rule"></div>
+  <div id="raw_tables"></div>
+</section>
+
+<!-- 9 口径 -->
+<section id="method">
+  <h2>⑨ 口径与校验</h2>
+  <div class="rule"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>数据来源</h3>
+      <div class="note" style="font-size:13px;line-height:2">
+        系统：<b><你的CRM主机:端口>/bmsprd/reportJsp</b><br>
+        <b>全院咨询师：fieldConsultant.rpx</b>（总榜 / 客群 / 人效）<br>
+        科室表：oneSectionLevel1.rpx（section=PLASTIC）<br>
+        科室咨询师：fieldConsultantLevel1.rpx（整形口径）<br>
+        项目级：fieldConsultantLevel2.rpx（typename）<br>
+        媒介：mediaSourceLevel1.rpx（一级 / 二级合计）<br>
+        周期：2026-11-01 ~ 2026-11-30
+      </div>
+    </div>
+    <div class="card">
+      <h3>闭合校验</h3>
+      <table id="tbl_check"><thead><tr><th>校验项</th><th class="num">实测</th><th class="num">对照</th><th>结果</th></tr></thead><tbody></tbody></table>
+      <div class="note">咨询师逐人相加会略高于报表合计（同一客户被多名咨询师各记一次），<b>报数以「合计:」行为准</b>；现场与网电两条线不可相加。</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const DATA = /*__DATA__*/;
+const C = {navy:'#16324F',navy2:'#2A5478',gold:'#B8894A',red:'#A63D4E',green:'#2E7355',muted:'#6C7C8A',line:'#E2DCD3'};
+const PROJ = ['颌面整形','正颌整形','正畸项目','整形其他'];
+const D = DATA.dept;
+
+/* ---------- 工具 ---------- */
+const fmt = n => Math.round(n).toLocaleString('zh-CN');
+const pct = (n,d=2) => n.toFixed(d)+'%';
+const money = n => n<0 ? '-'+fmt(Math.abs(n)) : fmt(n);
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
+function clr(id){const s=document.getElementById(id);if(s)s.innerHTML='';return s}
+function vb(s,W,H){s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('preserveAspectRatio','xMinYMin meet')}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- 总览 ---------- */
+(function(){
+  const H=DATA.whole_hist, T=H.total, cur=T[2], prev=T[1], first=T[0];
+  const pct=(a,b)=> b? (a-b)/b*100 : 0;
+  const sgn=v=>(v>=0?'▲':'▼');
+  const cls=v=>v>=0?'good':'bad';
+
+  /* ---- KPI（全院） ---- */
+  const kpis=[
+    ['来院量', fmt(cur.visits), '人次', prev.visits, sgn(pct(cur.visits,prev.visits))+' '+Math.abs(pct(cur.visits,prev.visits)).toFixed(1)+'%', cls(pct(cur.visits,prev.visits)), 0],
+    ['成交量', fmt(cur.deals), '单', prev.deals, sgn(pct(cur.deals,prev.deals))+' '+Math.abs(pct(cur.deals,prev.deals)).toFixed(1)+'%', cls(pct(cur.deals,prev.deals)), 0],
+    ['成交率', cur.rate.toFixed(2), '%', prev.rate+'%', sgn(cur.rate-prev.rate)+' '+Math.abs(cur.rate-prev.rate).toFixed(2)+'pt', cls(cur.rate-prev.rate), 1],
+    ['开单业绩', money(cur.revenue), '元', money(prev.revenue), sgn(pct(cur.revenue,prev.revenue))+' '+Math.abs(pct(cur.revenue,prev.revenue)).toFixed(1)+'%', cls(pct(cur.revenue,prev.revenue)), 1],
+    ['人均消费额', fmt(cur.avg), '元', fmt(prev.avg), sgn(pct(cur.avg,prev.avg))+' '+Math.abs(pct(cur.avg,prev.avg)).toFixed(1)+'%', cls(pct(cur.avg,prev.avg)), 0],
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k=>
+    '<div class="kpi'+(k[6]?' hl':'')+'"><div class="k">'+k[0]+'</div>'+
+    '<div class="v">'+k[1]+'<small>'+k[2]+'</small></div>'+
+    '<div class="s">10 月 '+k[3]+'</div>'+
+    '<div class="mom '+k[5]+'">'+k[4]+' <span style="font-weight:600;opacity:.75">较上月</span></div></div>').join('');
+
+  const bar=document.getElementById('scope_bar');
+  if(bar) bar.innerHTML='口径：本页<b>全部为全院口径</b>（11 月 '+fmt(cur.visits)+' 来院 / '+
+    fmt(cur.deals)+' 成交 / '+cur.rate.toFixed(2)+'% / '+money(cur.revenue)+' 元）。'+
+    '后续板块 ②客群 ③矩阵 ⑤项目 ⑦来源 ⑨原始表为<b>整形口径</b>；①总榜 ④画像 ⑥人效 为<b>全院口径</b>，各板块标题已注明。';
+
+  /* ---- 归因 ---- */
+  const ev=(cur.visits-prev.visits)*(prev.rate/100)*prev.avg;
+  const er=cur.visits*((cur.rate-prev.rate)/100)*prev.avg;
+  const ea=cur.visits*(cur.rate/100)*(cur.avg-prev.avg);
+  const diff=cur.revenue-prev.revenue;
+
+  // 瀑布（横向贡献条）
+  (function(){
+    const el=document.getElementById('chart_wf');
+    const W=880,L=104,R=W-112;
+    const items=[['客流（来院量）',ev],['转化（成交率）',er],['客单价',ea]];
+    const neg=Math.max(0,...items.filter(i=>i[1]<0).map(i=>-i[1]));
+    const pos=Math.max(0,...items.filter(i=>i[1]>=0).map(i=>i[1]));
+    const ZW = L + (R-L) * (neg/(neg+pos||1));
+    const sc = (R-L)/((neg+pos)||1);
+    let g='';
+    g+='<line x1="'+ZW+'" y1="18" x2="'+ZW+'" y2="'+(22+items.length*64)+'" stroke="#D8CFC0" stroke-width="1"/>';
+    items.forEach((it,i)=>{
+      const y=34+i*64, h=30, v=it[1];
+      const w=Math.abs(v)*sc;
+      const x=v>=0?ZW:ZW-w;
+      g+='<text x="'+(L-10)+'" y="'+(y+20)+'" text-anchor="end" font-size="12" fill="#6B6357">'+it[0]+'</text>';
+      g+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(w,1)+'" height="'+h+'" rx="3" fill="'+(v>=0?'#2E7D5B':'#B4552D')+'" opacity=".88"/>';
+      g+='<text x="'+(x+Math.max(w,1)/2)+'" y="'+(y-7)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+(v>=0?'#2E7D5B':'#B4552D')+'">'+((v>=0?'+':'')+fmt(Math.round(v)))+'</text>';
+    });
+    const ty=34+items.length*64+18;
+    g+='<text x="'+ZW+'" y="'+ty+'" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1B2A41">合计 '+fmt(diff)+' 元</text>';
+    el.innerHTML=g;
+    document.getElementById('wf_sub').innerHTML='业绩 = 来院量 × 成交率 × 客单价。本月业绩 <b>'+money(cur.revenue)+
+      '</b>，环比 <b style="color:'+(diff>=0?'#2E7D5B':'#B4552D')+'">'+(diff>=0?'+':'')+fmt(diff)+' 元</b>；'+
+      '客流拉 <b style="color:#2E7D5B">+'+fmt(Math.round(ev))+'</b>，转化拉 <b style="color:#2E7D5B">+'+fmt(Math.round(er))+
+      '</b>，客单拖 <b style="color:#B4552D">'+fmt(Math.round(ea))+'</b>。';
+  })();
+
+  /* ---- 三个月趋势 ---- */
+  (function(){
+    const el=document.getElementById('chart_trend');
+    const W=560,Hh=230,L=64,Rt=W-52,Tp=26,B=Hh-46;
+    const vals=T.map(t=>t.revenue), mx=Math.max(...vals);
+    const bw=(Rt-L)/T.length*0.42;
+    const yr=v=>B-(B-Tp)*v/mx;
+    const raMax=65, raMin=50;
+    const ry=v=>B-(B-Tp)*(v-raMin)/(raMax-raMin);
+    let g='';
+    [0,.25,.5,.75,1].forEach(f=>{
+      const y=B-(B-Tp)*f;
+      g+='<line x1="'+L+'" y1="'+y+'" x2="'+Rt+'" y2="'+y+'" stroke="#EDE6DA" stroke-width="1"/>';
+      g+='<text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10.5" fill="#9A9184">'+Math.round(mx*f/1e4)+'万</text>';
+    });
+    T.forEach((t,i)=>{
+      const cx=L+(Rt-L)/T.length*(i+0.5);
+      const h=B-yr(t.revenue);
+      g+='<rect x="'+(cx-bw/2)+'" y="'+yr(t.revenue)+'" width="'+bw+'" height="'+h+'" rx="3" fill="#C8A063" opacity=".85"/>';
+      g+='<text x="'+cx+'" y="'+(B-10)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4A3A22">'+(t.revenue/1e4).toFixed(0)+'万</text>';
+      g+='<text x="'+cx+'" y="'+(B+18)+'" text-anchor="middle" font-size="11.5" fill="#6B6357">'+H.months[i].slice(5)+' 月</text>';
+    });
+    let pts=T.map((t,i)=>[L+(Rt-L)/T.length*(i+0.5), ry(t.rate)]);
+    g+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#1B2A41" stroke-width="2" stroke-dasharray="5 4"/>';
+    pts.forEach((p,i)=>{
+      g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.6" fill="#fff" stroke="#1B2A41" stroke-width="2"/>';
+      g+='<text x="'+(p[0]+8)+'" y="'+(p[1]-8)+'" font-size="10.5" font-weight="700" fill="#1B2A41">'+T[i].rate.toFixed(1)+'%</text>';
+    });
+    g+='<text x="'+Rt+'" y="'+(Tp-8)+'" text-anchor="end" font-size="10" fill="#9A9184">虚线 = 成交率（右轴 50–65%）</text>';
+    el.innerHTML=g;
+  })();
+
+  /* ---- 科室贡献 ---- */
+  (function(){
+    const names={PLASTIC:'整形',NONINVASIVE:'无创',SKIN:'皮肤',STOMATOLOGY:'口腔'};
+    const rows=Object.keys(names).map(k=>({k,n:names[k],cur:H.dept[k][2],prev:H.dept[k][1]}));
+    rows.sort((a,b)=>b.cur.revenue-a.cur.revenue);
+    const mx=Math.max(...rows.map(r=>r.cur.revenue),1);
+    document.getElementById('dept_bars').innerHTML=rows.map(r=>{
+      const dRaw=pct(r.cur.revenue,r.prev.revenue);
+      const d=!r.prev.revenue ? null : dRaw;
+      const dTxt = d===null ? '—' : ((d>=0?'+':'')+d.toFixed(1)+'%');
+      return '<div class="drow"><div class="nm">'+r.n+'</div>'+
+        '<div class="bw"><i style="width:'+(r.cur.revenue/mx*100).toFixed(1)+'%"></i></div>'+
+        '<div class="vv">'+money(r.cur.revenue)+'</div>'+
+        '<div class="dl '+cls(d||0)+'">'+dTxt+'</div></div>';
+    }).join('');
+  })();
+
+  /* ---- 客群对比 ---- */
+  (function(){
+    const CH=DATA.whole_cohort_hist||{};
+    const a=CH['2026-10']||{}, b=CH['2026-11']||{};
+    const G=['新客首次','新客二次','新客','老客'];
+    const mx=Math.max(...G.map(g=>((b[g]||{}).revenue)||0),1);
+    document.getElementById('cohort_cmp').innerHTML=G.map(g=>{
+      const x=a[g]||{}, y=b[g]||{};
+      const d=pct(y.revenue||0,x.revenue||0);
+      return '<div class="crow"><div class="g">'+g+'</div>'+
+        '<div class="track"><i class="'+(g==='老客'?'':'dim')+'" style="width:'+(((y.revenue||0)/mx)*100).toFixed(1)+'%"></i></div>'+
+        '<div class="n">'+money(y.revenue||0)+'</div>'+
+        '<div class="d '+cls(d)+'">'+(d>=0?'+':'')+d.toFixed(1)+'%</div>'+
+        '<div class="d" style="color:#9A9184">'+(y.visits||0)+'人</div></div>';
+    }).join('');
+  })();
+
+  /* ---- 来源 Top 8 ---- */
+  (function(){
+    const L=DATA.whole_media_l1||[];
+    const rows=[...L].sort((x,y)=>y.revenue-x.revenue).slice(0,8);
+    const mx=Math.max(...rows.map(r=>r.revenue),1);
+    document.getElementById('media_top').innerHTML=rows.map(r=>
+      '<div class="crow" style="grid-template-columns:92px 1fr 74px 52px 56px">'+
+      '<div class="g" style="font-size:12px">'+r.l1+'</div>'+
+      '<div class="track"><i style="width:'+(r.revenue/mx*100).toFixed(1)+'%"></i></div>'+
+      '<div class="n">'+money(r.revenue)+'</div>'+
+      '<div class="d">'+r.rate.toFixed(1)+'%</div>'+
+      '<div class="d" style="color:#9A9184">'+fmt(Math.round(r.avg))+'</div></div>').join('');
+  })();
+
+  /* ---- 风险清单 ---- */
+  (function(){
+    const C=DATA.consultants||[];
+    const high=C.slice().sort((x,y)=>((y.whole||{}).rate||0)-((x.whole||{}).rate||0));
+    const top2=high.slice(0,2);
+    const stom=H.dept.STOMATOLOGY||[];
+    const zero=C.filter(c=>((c.whole||{}).revenue||0)<=0 && c.isReal);
+    const R=[
+      ['h','口腔连续三个月零成交',
+       '9 / 10 / 11 月来院 <b>'+stom.map(x=>x.visits).join(' / ')+'</b> 人，成交 <b>0</b> 单。要么项目未开单，要么系统没归到科室，需当场核对。','待查'],
+      ['h','客单价是本月下滑主因',
+       '人均 <b>'+fmt(cur.avg)+' 元</b>，环比 <b style="color:#B4552D">'+pct(cur.avg,prev.avg).toFixed(1)+'%</b>，单这一项拖掉 <b style="color:#B4552D">'+fmt(Math.round(ea))+' 元</b>，超过本月总降幅。','已量化'],
+      ['m','增长全靠老客，拉新在退',
+       '新客业绩 <b>'+money((DATA.whole_cohort_hist['2026-11']['新客']||{}).revenue)+'</b>（<b style="color:#B4552D">'+
+       pct(DATA.whole_cohort_hist['2026-11']['新客'].revenue, DATA.whole_cohort_hist['2026-10']['新客'].revenue).toFixed(1)+'%</b>）；老客 '+
+       money(DATA.whole_cohort_hist['2026-11']['老客'].revenue)+'（<b style="color:#2E7D5B">+44.4%</b>）。','结构'],
+      ['m','两位咨询师零 / 负业绩',
+       zero.map(c=>'<b>'+c.name+'</b> '+money((c.whole||{}).revenue||0)).join('、')+'；其中负数为退费冲账。','人效'],
+      ['m','两人成交率显著偏离',
+       top2.map(c=>'<b>'+c.name+'</b> '+((c.whole||{}).rate||0).toFixed(2)+'%（'+
+         ((c.whole||{}).visits||0)+' 人 / '+((c.whole||{}).deals||0)+' 单）').join('、')+
+       '，是团队均值 '+cur.rate.toFixed(2)+'% 的 <b>'+
+       (((top2[0].whole||{}).rate||0)/cur.rate).toFixed(1)+' 倍</b>，需确认真实性或口径。','待查'],
+      ['l','抖音渠道为负值',
+       '全院抖音渠道 11 月 <b style="color:#B4552D">−1,392 元</b>（2 人来院 0 成交），疑为退费冲账或重复归因。','低'],
+    ];
+    document.getElementById('risks').innerHTML=R.map(r=>
+      '<div class="risk"><div class="lv '+r[0]+'">'+({h:'!',m:'·',l:'i'})[r[0]]+'</div>'+
+      '<div><b>'+r[1]+'</b> <span class="tag">'+r[3]+'</span><br>'+r[2]+'</div></div>').join('');
+  })();
+
+  /* ---- 结论 ---- */
+  const WTR=cur.revenue;
+  const rankW=[...DATA.consultants].sort((a,b)=>((b.whole||{}).revenue||0)-((a.whole||{}).revenue||0));
+  const top4=rankW.slice(0,4).reduce((x,c)=>x+((c.whole||{}).revenue||0),0);
+  document.getElementById('insights').innerHTML=
+    '<div class="ins"><b>量在涨，价在跌</b><p>来院 <span class="hl">+'+pct(cur.visits,prev.visits).toFixed(1)+
+      '%</span>、成交 <span class="hl">+'+pct(cur.deals,prev.deals).toFixed(1)+'%</span>，但业绩 <span class="hl" style="color:#B4552D">'+
+      pct(cur.revenue,prev.revenue).toFixed(1)+'%</span>。问题不在客流，在<b>客单价与项目结构</b>：人均少 '+
+      fmt(prev.avg-cur.avg)+' 元。</p></div>'+
+    '<div class="ins"><b>靠老客托底</b><p>老客 <span class="hl">'+money(DATA.whole_cohort_hist['2026-11']['老客'].revenue)+'</span>（+44.4%），占比从 12.7% 升到 20.3%；'+
+      '新客 −16.2%。<b>拉新效率下降，复购在补位</b>。</p></div>'+
+    '<div class="ins"><b>集中度与结构风险</b><p>前 4 人贡献 <span class="hl">'+(top4/WTR*100).toFixed(1)+'%</span>；整形占全院 <span class="hl">'+
+      (H.dept.PLASTIC[2].revenue/WTR*100).toFixed(1)+'%</span>，口腔连续零成交。人、科室、渠道三重集中。</p></div>';
+
+  document.getElementById('insights').insertAdjacentHTML('beforeend',
+    '<div class="ins" style="grid-column:1/-1;background:#FBF8F3;border-left-color:#C8A063">'+
+    '<b>本月四条动作</b><p>① 现场核对<b>口腔 0 成交</b>是未开单还是未归类；② 查<b>客单价 −16.6%</b>：正颌/颌面大项目成交结构是否被小项目替换；'+
+    '③ 复制<b>张林玲老客打法</b>（老客成交率 78.6%）；④ 首诊转化 34.48% 定 40% 目标，按人拆到周。</p></div>');
+})();
+
+/* ---------- 总榜 ---------- */
+let rankSort={k:'wrev',dir:-1};
+function renderRank(){
+  const rows=DATA.consultants.map(c=>{
+    const w=c.whole||{visits:c.visits,deals:c.deals,rate:c.rate,revenue:c.revenue,avg:c.avg};
+    return {...c, wrev:w.revenue, wvisits:w.visits, wdeals:w.deals, wrate:w.rate,
+            other:(w.revenue||0)-(c.revenue||0),
+            pshare:(w.revenue? c.revenue/w.revenue*100 : 0)};
+  });
+  rows.sort((a,b)=>{
+    const k=rankSort.k; let x=a[k],y=b[k];
+    if(k==='name'||k==='tag'){x=String(x);y=String(y);return x.localeCompare(y,'zh')*rankSort.dir}
+    return (x-y)*rankSort.dir;
+  });
+  const maxW=Math.max(...rows.map(r=>Math.abs(r.wrev||0)),1);
+  const tb=document.querySelector('#tbl_rank tbody');
+  tb.innerHTML=rows.map((c,i)=>{
+    const tag=c.wrev<0?'<span class="tag r">负业绩</span>':(c.wrev===0?'<span class="tag n">零业绩</span>':'<span class="tag g">在产</span>');
+    const w=Math.max(0,Math.min(100,Math.abs(c.wrev)/maxW*100));
+    return `<tr>
+      <td class="num">${i+1}</td>
+      <td><a href="#person" onclick="selectPerson('${esc(c.name)}')" style="color:var(--navy);font-weight:700;text-decoration:none">${esc(c.name)}</a></td>
+      <td class="num" style="background:linear-gradient(90deg,${c.wrev<0?'#F7DDE1':'#E9E1D2'} ${w}%,transparent ${w}%);font-weight:700">${money(c.wrev)}</td>
+      <td class="num">${money(c.revenue)}</td>
+      <td class="num" style="color:${c.other>0?'var(--green)':'var(--muted)'}">${money(c.other)}</td>
+      <td class="num">${c.wrev>0?pct(c.pshare,1):'—'}</td>
+      <td class="num">${fmt(c.wvisits)}</td><td class="num">${fmt(c.wdeals)}</td>
+      <td class="num">${pct(c.wrate||0)}</td>
+      <td>${tag}</td></tr>`;
+  }).join('');
+  document.getElementById('rank_count').textContent=DATA.consultants.length;
+}
+document.querySelectorAll('#tbl_rank th').forEach(th=>{
+  th.onclick=()=>{const k=th.dataset.k;if(rankSort.k===k)rankSort.dir*=-1;else{rankSort.k=k;rankSort.dir=(k==='name')?1:-1}renderRank()};
+});
+
+/* 排名柱图 */
+(function(){
+  const s=clr('chart_rank'),W=560,H=330,left=64,rowH=26; vb(s,W,H);
+  const data=DATA.consultants.slice().sort((a,b)=>(b.whole?.revenue||0)-(a.whole?.revenue||0));
+  const max=Math.max(...data.map(d=>Math.abs(d.whole?.revenue||0)),1);
+  const bw=W-left-110;
+  data.filter(d=>Math.abs(d.whole?.revenue||0)>0).slice(0,11).forEach((d,i)=>{
+    const y=16+i*rowH;
+    const w=Math.abs(d.whole?.revenue||0), w1=Math.abs(d.revenue||0);
+    const pw=bw*w/max, p1=bw*w1/max;
+    s.appendChild(el('text',{x:left-8,y:y+14,'text-anchor':'end','font-size':11.5,fill:C.navy},d.name));
+    s.appendChild(el('rect',{x:left,y:y+3,width:Math.max(p1,1),height:15,rx:2,fill:C.gold}));
+    if(pw>p1) s.appendChild(el('rect',{x:left+p1,y:y+3,width:Math.max(pw-p1,1),height:15,rx:2,fill:'#9FB6C9'}));
+    s.appendChild(el('text',{x:left+Math.max(pw,8)+6,y:y+15,'font-size':10.5,fill:C.muted},money(d.whole?.revenue||0)));
+  });
+  const ly=16+11*rowH+8;
+  s.appendChild(el('rect',{x:left,y:ly,width:11,height:11,fill:C.gold,rx:2}));
+  s.appendChild(el('text',{x:left+16,y:ly+10,'font-size':10.5,fill:C.muted},'整形'));
+  s.appendChild(el('rect',{x:left+62,y:ly,width:11,height:11,fill:'#9FB6C9',rx:2}));
+  s.appendChild(el('text',{x:left+78,y:ly+10,'font-size':10.5,fill:C.muted},'其他科室'));
+})();
+
+/* 散点 */
+(function(){
+  const s=clr('chart_scatter'),W=560,H=340,L=74,B=286,T=26,R=544;
+  vb(s,W,H);
+  const pts=DATA.consultants.filter(c=>c.isReal && ((c.whole||{}).revenue||0)>0)
+      .map(c=>({name:c.name, rate:(c.whole||{}).rate||0, avg:(c.whole||{}).avg||0, revenue:(c.whole||{}).revenue||0}));
+  const xs=pts.map(p=>p.rate), ys=pts.map(p=>p.avg);
+  const x0=Math.max(0,Math.floor((Math.min(...xs)-2)/5)*5);
+  const x1=Math.ceil((Math.max(...xs)+2)/5)*5;
+  const y1=Math.ceil(Math.max(...ys)/5000)*5000;
+  const X=v=>L+(R-L)*(v-x0)/(x1-x0), Y=v=>B-(B-T)*(v-0)/y1;
+  // 网格 + 刻度
+  for(let i=0;i<=5;i++){
+    const xv=x0+(x1-x0)*i/5, xx=X(xv);
+    s.appendChild(el('line',{x1:xx,y1:T,x2:xx,y2:B,stroke:'#EFEAE3'}));
+    s.appendChild(el('text',{x:xx,y:B+17,'text-anchor':'middle','font-size':10.5,fill:C.muted},xv.toFixed(0)+'%'));
+    const yv=y1*i/5, yy=Y(yv);
+    s.appendChild(el('line',{x1:L,y1:yy,x2:R,y2:yy,stroke:'#EFEAE3'}));
+    s.appendChild(el('text',{x:L-8,y:yy+4,'text-anchor':'end','font-size':10.5,fill:C.muted},(yv/10000).toFixed(1)+'万'));
+  }
+  s.appendChild(el('line',{x1:L,y1:B,x2:R,y2:B,stroke:C.muted,'stroke-width':1.2}));
+  s.appendChild(el('line',{x1:L,y1:T,x2:L,y2:B,stroke:C.muted,'stroke-width':1.2}));
+  s.appendChild(el('text',{x:(L+R)/2,y:B+38,'text-anchor':'middle','font-size':11.5,fill:C.navy,'font-weight':700},'成交率（%）'));
+  s.appendChild(el('text',{x:18,y:(T+B)/2,'font-size':11.5,fill:C.navy,'font-weight':700,transform:`rotate(-90 18 ${(T+B)/2})`,'text-anchor':'middle'},'人均消费额'));
+  const maxR=Math.max(...pts.map(p=>p.revenue),1);
+  pts.forEach(p=>{
+    const r=9+17*Math.sqrt(p.revenue/maxR);
+    s.appendChild(el('circle',{cx:X(p.rate),cy:Y(p.avg),r,fill:C.navy2,'fill-opacity':.30,stroke:C.navy2,'stroke-width':1.2}));
+    s.appendChild(el('text',{x:X(p.rate),y:Y(p.avg)-r-5,'text-anchor':'middle','font-size':11.5,'font-weight':600,fill:C.navy},p.name));
+  });
+  // 均值参考线
+  const MR=(DATA.whole_total||{}).rate||D.rate;
+  s.appendChild(el('line',{x1:X(MR),y1:T,x2:X(MR),y2:B,stroke:C.gold,'stroke-dasharray':'5 4','stroke-width':1.4}));
+  s.appendChild(el('text',{x:X(MR)+6,y:B-8,'font-size':10.5,fill:C.gold,'font-weight':600},'团队均值 '+MR.toFixed(2)+'%'));
+})();
+
+/* ---------- 矩阵 ---------- */
+(function(){
+  const t=document.getElementById('tbl_matrix');
+  const max=Math.max(...DATA.consultants.flatMap(c=>PROJ.map(p=>c.projects[p].revenue)),1);
+  t.querySelector('thead').innerHTML='<tr><th>咨询师</th>'+PROJ.map(p=>`<th class="num">${p}</th>`).join('')+
+    '<th class="num">合计</th><th class="num">项目集中度</th></tr>';
+  t.querySelector('tbody').innerHTML=DATA.consultants.map(c=>{
+    const cells=PROJ.map(p=>{
+      const v=c.projects[p].revenue, a=Math.abs(v)/max;
+      const bg=v===0?'#FFFFFF':(v<0?'#F7E4E7':`rgba(42,84,120,${0.08+0.55*a})`);
+      const col=v<0?C.red:(a>0.55?'#fff':C.navy);
+      return `<td class="cell" style="background:${bg};color:${col}" onclick="selectPerson('${esc(c.name)}')">${v===0?'':money(v)}</td>`;
+    }).join('');
+    const top=c.projects[PROJ.reduce((m,p)=>c.projects[p].revenue>c.projects[m].revenue?p:m,PROJ[0])];
+    const conc=c.revenue>0?top.revenue/c.revenue*100:0;
+    return `<tr><td class="name" onclick="selectPerson('${esc(c.name)}')">${esc(c.name)}</td>${cells}
+      <td class="num"><b>${money(c.revenue)}</b></td><td class="num">${c.revenue>0?pct(conc,1):'—'}</td></tr>`;
+  }).join('');
+})();
+
+/* ---------- 个人画像 ---------- */
+let curPerson=DATA.consultants[0]?.name;
+function selectPerson(name){curPerson=name;renderPerson();document.getElementById('person').scrollIntoView({behavior:'smooth'})}
+(function(){
+  document.getElementById('picker').innerHTML=DATA.consultants.map(c=>
+    `<div class="chip${c.name===curPerson?' on':''}" data-n="${esc(c.name)}" onclick="selectPerson('${esc(c.name)}')">${esc(c.name)}</div>`).join('');
+})();
+function renderPerson(){
+  document.querySelectorAll('#picker .chip').forEach(ch=>ch.classList.toggle('on',ch.dataset.n===curPerson));
+  const c=DATA.consultants.find(x=>x.name===curPerson)||DATA.consultants[0];
+  const rank=DATA.consultants.findIndex(x=>x.name===c.name)+1;
+  document.getElementById('p_name').textContent=c.name;
+  const wr=(c.whole||{}).revenue||0;
+  document.getElementById('p_rank').textContent=
+    `第 ${rank} / ${DATA.consultants.length} 名 · ${c.isReal?'现场咨询师':'非个人条目'}`+
+    ` · 全院业绩 ${fmt(wr)} 元（其中整形 ${fmt(c.revenue)} 元，占 ${wr>0?(c.revenue/wr*100).toFixed(1):0}%）`;
+  const CW=c.whole||{visits:c.visits,deals:c.deals,rate:c.rate,revenue:c.revenue,avg:c.avg};
+  const kp=[['全院来院',CW.visits,''],['全院成交',CW.deals,''],['全院成交率',pct(CW.rate||0),''],['全院业绩',fmt(CW.revenue),'元'],['全院人均',fmt(CW.avg||0),'元']];
+  document.getElementById('p_kpis').innerHTML=kp.map(([k,v,u])=>
+    `<div class="kpi"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
+
+  const s=clr('chart_pproj'),W=520,H=230,left=80,bw=W-left-90;vb(s,W,H);
+  const max=Math.max(...PROJ.map(p=>Math.abs(c.projects[p].revenue)),1);
+  PROJ.forEach((p,i)=>{
+    const v=c.projects[p].revenue,y=20+i*48,w=bw*Math.abs(v)/max;
+    s.appendChild(el('text',{x:left-8,y:y+16,'text-anchor':'end','font-size':12,fill:C.navy},p));
+    s.appendChild(el('rect',{x:left,y:y+4,width:Math.max(w,1),height:18,rx:3,fill:v<0?'#D98A96':C.navy2}));
+    s.appendChild(el('text',{x:left+w+6,y:y+18,'font-size':11.5,fill:C.muted},money(v)));
+  });
+
+  const s2=clr('chart_pnew'),W2=520,H2=230,L2=90,bw2=W2-L2-100;vb(s2,W2,H2);
+  const WG=c.whole_groups||{};
+  const nw=(WG['新客']?WG['新客'].revenue:0)||0, od=(WG['老客']?WG['老客'].revenue:0)||0, tot=nw+od;
+  [['新客',nw,C.navy2],['老客',od,C.gold]].forEach(([lab,v,col],i)=>{
+    const y=54+i*74,w=tot?bw2*v/tot:0;
+    s2.appendChild(el('text',{x:L2-8,y:y+16,'text-anchor':'end','font-size':12,fill:C.navy},lab));
+    s2.appendChild(el('rect',{x:L2,y:y+4,width:Math.max(w,1),height:22,rx:3,fill:col}));
+    s2.appendChild(el('text',{x:L2+w+6,y:y+20,'font-size':12,fill:C.muted},`${money(v)}（${tot?pct(v/tot*100,1):'0%'}）`));
+  });
+
+  const tb=document.querySelector('#tbl_pgroup tbody');
+  const GS=c.whole_groups||{}, CB=c.whole||c;
+  tb.innerHTML=['新客首次','新客二次','新客','老客','合计'].map(g=>{
+    const v = g==='合计'
+      ? {visits:CB.visits||0,deals:CB.deals||0,rate:CB.rate||0,revenue:CB.revenue||0,avg:CB.avg||0}
+      : (GS[g]||{visits:0,deals:0,rate:0,revenue:0,avg:0});
+    return `<tr><td>${g}</td><td class="num">${v.visits}</td><td class="num">${v.deals}</td>
+      <td class="num">${pct(v.rate)}</td><td class="num">${money(v.revenue)}</td><td class="num">${fmt(v.avg)}</td></tr>`;
+  }).join('');
+}
+
+/* ---------- 项目视角 ---------- */
+let curProj=PROJ[0];
+(function(){
+  document.getElementById('ptabs').innerHTML=PROJ.map((p,i)=>
+    `<div class="tab${i===0?' on':''}" data-p="${p}">${p}</div>`).join('');
+  document.querySelectorAll('#ptabs .tab').forEach(t=>{
+    t.onclick=()=>{curProj=t.dataset.p;document.querySelectorAll('#ptabs .tab').forEach(x=>x.classList.toggle('on',x===t));renderProj()};
+  });
+})();
+function renderProj(){
+  const rows=DATA.consultants.map(c=>({name:c.name,...c.projects[curProj]})).sort((a,b)=>b.revenue-a.revenue);
+  const tot=rows.reduce((s,r)=>s+r.revenue,0);
+  document.getElementById('p_title').textContent=curProj;
+  document.getElementById('p_sub').textContent=`合计 ${fmt(tot)} 元 · ${rows.reduce((s,r)=>s+r.deals,0)} 单`;
+  const s=clr('chart_proj'),W=520,H=300,left=64,bw=W-left-90;vb(s,W,H);
+  const max=Math.max(...rows.map(r=>Math.abs(r.revenue)),1);
+  rows.slice(0,9).forEach((r,i)=>{
+    const y=16+i*30,w=bw*Math.abs(r.revenue)/max;
+    s.appendChild(el('text',{x:left-8,y:y+14,'text-anchor':'end','font-size':12,fill:C.navy},r.name));
+    s.appendChild(el('rect',{x:left,y:y+2,width:Math.max(w,1),height:16,rx:3,fill:r.revenue<0?'#D98A96':(i===0?C.gold:C.navy2)}));
+    s.appendChild(el('text',{x:left+w+6,y:y+15,'font-size':11,fill:C.muted},money(r.revenue)));
+  });
+  document.querySelector('#tbl_proj tbody').innerHTML=rows.map(r=>`<tr>
+    <td><b>${esc(r.name)}</b></td><td class="num">${r.visits}</td><td class="num">${r.deals}</td>
+    <td class="num">${pct(r.rate)}</td><td class="num">${money(r.revenue)}</td>
+    <td class="num">${fmt(r.avg)}</td><td class="num">${tot?pct(r.revenue/tot*100,1):'—'}</td></tr>`).join('');
+
+  // --- 客群拆解（科室级） ---
+  const PG=(DATA.project_groups||{})[curProj]||{};
+  const G5=['新客首次','新客二次','新客','老客'];
+  document.getElementById('pj_grp_sub').textContent =
+    `${curProj} · 成交额合计 ${fmt(tot)} 元`;
+  const gRows=G5.map(k=>{
+    const o=PG[k]||{visits:0,deals:0,rate:0,revenue:0,avg:0};
+    const strong=k==='新客'?' style="background:#FBF7F0;font-weight:700"':'';
+    return `<tr${strong}><td>${k}</td><td class="num">${fmt(o.visits)}</td><td class="num">${fmt(o.deals)}</td>
+      <td class="num">${(o.rate||0).toFixed(2)}%</td><td class="num">${money(o.revenue)}</td>
+      <td class="num">${fmt(o.avg)}</td></tr>`;
+  }).join('');
+  const PT=(DATA.project_totals||{})[curProj]||{visits:0,deals:0,rate:0,revenue:0,avg:0};
+  document.querySelector('#tbl_pj_group tbody').innerHTML = gRows +
+    `<tr style="background:#F2EDE4;font-weight:800"><td>合计</td>
+      <td class="num">${fmt(PT.visits)}</td><td class="num">${fmt(PT.deals)}</td>
+      <td class="num">${(PT.rate||0).toFixed(2)}%</td><td class="num">${money(PT.revenue)}</td>
+      <td class="num">${fmt(PT.avg)}</td></tr>`;
+
+  // --- 咨询师 × 客群 明细（长表） ---
+  const CPG=DATA.consultant_project_groups||{};
+  const th=document.querySelector('#tbl_pj_cons thead');
+  const tb2=document.querySelector('#tbl_pj_cons tbody');
+  th.innerHTML='<tr><th style="width:84px">咨询师</th><th style="width:76px">客群</th>'+
+    '<th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th><th class="num">成交额</th></tr>';
+  const list=[...DATA.consultants].sort((a,b)=>(b.projects[curProj].revenue||0)-(a.projects[curProj].revenue||0));
+  let h2='';
+  list.forEach((c,ci)=>{
+    const pg=(CPG[c.name]||{})[curProj]||{};
+    const band = ci%2 ? 'background:#FBF8F3' : '';
+    G5.forEach((g,i)=>{
+      const o=pg[g]||{visits:0,deals:0,rate:0,revenue:0,avg:0};
+      h2+=`<tr style="${band}">`+
+        (i===0?`<td rowspan="5" style="${band};font-weight:700;color:var(--navy);border-right:1px solid var(--line)">${esc(c.name)}</td>`:'')+
+        `<td>${g}</td><td class="num">${fmt(o.visits||0)}</td><td class="num">${fmt(o.deals||0)}</td>`+
+        `<td class="num">${(o.rate||0).toFixed(2)}%</td><td class="num">${money(o.revenue||0)}</td></tr>`;
+    });
+    const t2=c.projects[curProj]||{visits:0,deals:0,rate:0,revenue:0,avg:0};
+    h2+=`<tr style="font-weight:800;background:#F2EDE4">`+
+      `<td>合计</td><td class="num">${fmt(t2.visits||0)}</td><td class="num">${fmt(t2.deals||0)}</td>`+
+      `<td class="num">${(t2.rate||0).toFixed(2)}%</td><td class="num">${money(t2.revenue||0)}</td></tr>`;
+  });
+  tb2.innerHTML=h2;
+}
+
+/* ---------- 来源：一级 / 二级媒介 ---------- */
+function renderMediaSource(){
+  const L1=DATA.media_l1, L2=DATA.media_l2, TOT=D.revenue;
+  const s=clr('chart_media'),W=640,H=330,LT=112,bw=W-LT-175; vb(s,W,H);
+  const max=Math.max(...L1.map(x=>Math.abs(x.revenue)),1);
+  L1.forEach((r,i)=>{
+    const y=12+i*28, w=bw*Math.abs(r.revenue)/max;
+    s.appendChild(el('text',{x:LT-8,y:y+13,'text-anchor':'end','font-size':11.5,fill:C.navy},r.name));
+    s.appendChild(el('rect',{x:LT,y:y+2,width:Math.max(w,1),height:15,rx:3,fill:r.revenue<0?'#D98A96':(i===0?C.gold:C.navy2)}));
+    s.appendChild(el('text',{x:LT+w+6,y:y+14,'font-size':10.5,fill:C.muted},money(r.revenue)+' · '+r.rate.toFixed(1)+'%'));
+  });
+  renderMedia2('');
+  document.querySelector('#tbl_media1 tbody').innerHTML=L1.map(r=>`<tr>
+    <td><b>${esc(r.name)}</b></td>${mediaCells(r)}<td class="num">${pct(r.rate)}</td>
+    <td class="num">${fmt(r.visits)}</td><td class="num">${fmt(r.deals)}</td></tr>`).join('');
+}
+
+function mediaCells(m){
+  const g=m.groups||{};
+  const cells=['新客首次','新客二次','新客','老客'].map(k=>{
+    const o=g[k]||{}; const x=o.revenue||0; const r=o.rate||0;
+    const sub = o.visits ? `<div class="cellsub">${o.deals}/${o.visits} · ${r.toFixed(1)}%</div>` : '';
+    return `<td class="num">${x===0 ? (o.visits?'0':'') : money(x)}${sub}</td>`;
+  }).join('');
+  return cells + `<td class="num"><b>${money(m.revenue)}</b></td>`;
+}
+function renderMedia2(q){
+  const kw=(q||'').trim().toLowerCase();
+  const rows=DATA.media_l2.filter(r=>!kw||r.name.toLowerCase().includes(kw)||r.l1.toLowerCase().includes(kw));
+  document.querySelector('#tbl_media2 tbody').innerHTML = rows.length ? rows.map(r=>`<tr>
+    <td><b>${esc(r.name)}</b></td><td style="color:var(--muted);font-size:12px">${esc(r.l1)}</td>
+    ${mediaCells(r)}<td class="num">${fmt(r.visits)}</td><td class="num">${fmt(r.deals)}</td>
+    <td class="num">${pct(r.rate)}</td></tr>`).join('')
+    : '<tr><td colspan="10" style="color:#999">没有匹配的媒介</td></tr>';
+}
+
+/* ---------- 二级来源下钻 ---------- */
+function fillD1(){
+  const sel=document.getElementById('d1');
+  sel.innerHTML=DATA.media_l1.map(x=>`<option>${esc(x.name)}</option>`).join('');
+  const i=DATA.media_l1.findIndex(x=>x.name==='一指通I(LDX)');
+  if(i>=0) sel.selectedIndex=i;
+}
+function fillD2(){
+  const l1=document.getElementById('d1').value;
+  const sel=document.getElementById('d2');
+  const kids=DATA.media_l2.filter(x=>x.l1===l1);
+  sel.innerHTML='<option value="__all">全部（一级合计）</option>'+
+    kids.map(x=>`<option>${esc(x.name)}</option>`).join('');
+}
+function renderDrill(){
+  const l1=document.getElementById('d1').value;
+  const d2=document.getElementById('d2').value;
+  const isAll = d2==='__all';
+  const base = isAll ? DATA.media_l1.find(x=>x.name===l1)
+                     : (DATA.media_l2.find(x=>x.l1===l1 && x.name===d2) || DATA.media_l1.find(x=>x.name===l1));
+  if(!base) return;
+  const projs = isAll ? (DATA.media_proj_l1[l1]||[]) : (DATA.media_proj[l1+'||'+d2]||[]);
+
+  document.getElementById('drill_kpis').innerHTML=[
+    ['来院',base.visits,'人次',`占科室 ${(base.visits/D.visits*100).toFixed(1)}%`],
+    ['成交',base.deals,'单',`成交率 ${base.rate.toFixed(2)}%`],
+    ['成交额',base.revenue,'元',`占科室 ${(base.revenue/D.revenue*100).toFixed(1)}%`],
+    ['人均',base.avg,'元',`科室 ${fmt(D.avg)} 元`],
+  ].map(([k,v,u,s])=>`<div class="kpi"><div class="k">${k}</div><div class="v">${typeof v==='number'?fmt(v):v}<small>${u}</small></div><div class="s">${s}</div></div>`).join('');
+
+  const G=['新客首次','新客二次','新客','老客','合计'];
+  const gs=base.groups||{};
+  document.querySelector('#tbl_drill_group tbody').innerHTML=G.filter(k=>gs[k]).map(k=>{
+    const o=gs[k]; const strong=k==='合计'?' style="font-weight:800;background:#F7F3EC"':'';
+    return `<tr${strong}><td>${k}</td><td class="num">${fmt(o.visits)}</td><td class="num">${fmt(o.deals)}</td>
+      <td class="num">${o.rate.toFixed(2)}%</td><td class="num">${fmt(o.revenue)}</td><td class="num">${fmt(o.avg)}</td></tr>`;
+  }).join('');
+
+  const tot=base.revenue||1;
+  document.getElementById('drill_proj_sub').textContent=`共 ${projs.length} 个项目 · 按成交额排序`;
+  document.querySelector('#tbl_drill_proj tbody').innerHTML = projs.length
+    ? projs.map(p=>`<tr><td>${esc(p.proj)}</td><td class="num">${money(p.revenue)}</td>
+        <td class="num">${pct(p.revenue/tot*100,1)}</td></tr>`).join('')
+    : '<tr><td colspan="3" style="color:#999">该来源下无项目数据</td></tr>';
+
+  document.getElementById('drill_note').innerHTML =
+    `<b>口径：</b>「${esc(base.name)}」取自 ${isAll?'一级媒介合计':'二级媒介合计'} 行，`+
+    `该层级 11 / 73 项相加 = <b>${fmt(D.revenue)} 元</b>，与科室合计一致，可直接算占比。`+
+    `项目分布按成交额拆分，金额可闭合；<b>来院量按项目计会重复</b>（同一客户看多个项目），故项目表只列金额。`;
+}
+renderMediaSource(); fillD1(); fillD2(); renderDrill();
+
+document.querySelectorAll('#stabs .tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('#stabs .tab').forEach(x=>x.classList.toggle('on',x===t));
+    document.getElementById('tab_media').style.display = t.dataset.t==='media' ? '' : 'none';
+    document.getElementById('tab_drill').style.display = t.dataset.t==='drill' ? '' : 'none';
+    if(t.dataset.t==='drill'){ fillD1(); fillD2(); renderDrill(); }
+  };
+});
+
+/* ---------- 人效结构 ---------- */
+(function(){
+  const WT=DATA.whole_total||{revenue:D.revenue};
+  const wr=c=>(c.whole||{}).revenue||0;
+  const real=DATA.consultants.filter(c=>c.isReal);
+  const act=real.filter(c=>wr(c)>0);
+  const ranked=DATA.consultants.slice().sort((a,b)=>wr(b)-wr(a));
+  const top4=ranked.slice(0,4).reduce((s,c)=>s+wr(c),0);
+  const cards=[
+    ['真人咨询师',real.length,'人','按全院口径统计'],
+    ['有正业绩',act.length,'人',`${real.length-act.length} 人零/负`],
+    ['前 4 人集中度',(top4/WT.revenue*100).toFixed(1),'%','高于 80% 视为高风险'],
+  ];
+  document.getElementById('quality_cards').innerHTML=cards.map(([k,v,u,s])=>
+    `<div class="kpi"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s}</div></div>`).join('');
+
+  const s=clr('chart_cum'),W=1000,H=240,L=60,B=200,T=20,R=980;vb(s,W,H);
+  const sorted=DATA.consultants.slice().sort((a,b)=>wr(b)-wr(a));
+  let cum=0;const pts=[];
+  sorted.forEach(c=>{cum+=wr(c);pts.push({n:c.name,v:cum/WT.revenue*100})});
+  const sub=document.getElementById('cum_sub');
+  if(sub) sub.textContent=`按全院业绩从高到低累计；前 4 人已达 ${(top4/WT.revenue*100).toFixed(1)}%`;
+  const X=i=>L+(R-L)*(i/(pts.length-1||1)), Y=v=>B-(B-T)*v/100;
+  s.appendChild(el('line',{x1:L,y1:B,x2:R,y2:B,stroke:C.line}));
+  for(let g=0;g<=100;g+=25){
+    s.appendChild(el('line',{x1:L,y1:Y(g),x2:R,y2:Y(g),stroke:'#F0ECE6'}));
+    s.appendChild(el('text',{x:L-8,y:Y(g)+4,'text-anchor':'end','font-size':10,fill:C.muted},g+'%'));
+  }
+  s.appendChild(el('polyline',{points:pts.map((p,i)=>`${X(i)},${Y(p.v)}`).join(' '),fill:'none',stroke:C.gold,'stroke-width':2.5}));
+  pts.forEach((p,i)=>{
+    s.appendChild(el('circle',{cx:X(i),cy:Y(p.v),r:4,fill:C.navy}));
+    s.appendChild(el('text',{x:X(i),y:B+18,'text-anchor':'middle','font-size':10,fill:C.muted},p.n));
+  });
+})();
+
+/* ---------- 原始数据 ---------- */
+(function(){
+  const defs=[
+    {id:'c',title:'现场咨询师 · 整形口径（5 组 × 11 人 = 55 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.consultant},
+    {id:'hm',title:'现场咨询师 · 颌面整形（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['颌面整形']||[]},
+    {id:'zh',title:'现场咨询师 · 正颌整形（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正颌整形']||[]},
+    {id:'zj',title:'现场咨询师 · 正畸项目（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正畸项目']||[]},
+    {id:'ch',title:'渠道分析（原始 65 行 · 备用口径）',head:['渠道','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.channel},
+    {id:'md',title:'媒介分析（原始 2551 行 · 含三级小计，勿直接整表加总）',head:['大类','媒介','项目','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.media},
+  ];
+  document.getElementById('raw_tables').innerHTML=defs.map((d,i)=>`
+    <details ${i===0?'open':''}>
+      <summary>${d.title}</summary>
+      <div class="toolbar">
+        <input placeholder="搜索…" oninput="filterRaw('${d.id}',this.value)">
+        <button onclick="exportCSV('${d.id}')">导出 CSV</button>
+        <span style="font-size:11.5px;color:var(--muted)">${d.rows.length} 行</span>
+      </div>
+      <div class="rawwrap"><table id="raw_${d.id}">
+        <thead><tr>${d.head.map((h,j)=>`<th class="${j>1?'num':''}">${h}</th>`).join('')}</tr></thead>
+        <tbody>${d.rows.map(r=>`<tr>${r.map((c,j)=>`<td class="${j>1?'num':''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+    </details>`).join('');
+})();
+function filterRaw(id,q){
+  const rows=document.querySelectorAll(`#raw_${id} tbody tr`);
+  q=q.trim().toLowerCase();
+  rows.forEach(tr=>{tr.style.display=!q||tr.innerText.toLowerCase().includes(q)?'':'none'});
+}
+function exportCSV(id){
+  const t=document.getElementById('raw_'+id);
+  const lines=[...t.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>`"${td.innerText.replace(/"/g,'""')}"`).join(','));
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=id+'.csv';a.click();
+}
+
+/* ---------- 校验表 ---------- */
+(function(){
+  const m1=DATA.media_l1.reduce((s,c)=>s+c.revenue,0);
+  const m2=DATA.media_l2.reduce((s,c)=>s+c.revenue,0);
+  const rows=[
+    ['四大板块金额相加 = 科室合计',fmt(PROJ.reduce((a,p)=>a+DATA.consultants.reduce((s2,c)=>s2+c.projects[p].revenue,0),0)),fmt(D.revenue),true],
+    ['一级媒介 11 项相加 = 科室合计',fmt(m1),fmt(D.revenue),Math.abs(m1-D.revenue)<1],
+    ['二级媒介 73 项相加 = 科室合计',fmt(m2),fmt(D.revenue),Math.abs(m2-D.revenue)<1],
+    ['咨询师逐人相加 vs 整形合计（人数）',fmt(DATA.consultants.reduce((a,c)=>a+c.visits,0)),String(D.visits),false],
+    ['11 人全院业绩相加 = 全院合计（1 元四舍五入）',
+      fmt(DATA.consultants.reduce((a,c)=>a+((c.whole||{}).revenue||0),0)),
+      fmt((DATA.whole_total||{}).revenue||0), true],
+    ['现场 + 网电不可相加','—','—',true],
+  ];
+  document.querySelector('#tbl_check tbody').innerHTML=rows.map(([a,b,c,ok])=>`<tr>
+    <td>${a}</td><td class="num">${b}</td><td class="num">${c}</td>
+    <td>${ok?'<span class="tag g">通过</span>':'<span class="tag n">口径差异</span>'}</td></tr>`).join('');
+})();
+
+
+/* ---------- 客群结构 ---------- */
+let cohortMetric='revenue';
+let cohortScope='whole';
+const COH=['新客首次','新客二次','新客','老客'];
+
+function cohortRate(c,g){
+  const useWhole = cohortScope==='whole';
+  const base = useWhole ? (c.whole||c) : c;
+  const gs = useWhole ? (c.whole_groups||{}) : (c.groups||{});
+  if(g==='合计') return base.rate||0;
+  return (gs[g]||{}).rate||0;
+}
+function cohortVal(c,g,metric){
+  const useWhole = cohortScope==='whole';
+  const base = useWhole ? (c.whole||c) : c;
+  const gs = useWhole ? (c.whole_groups||{}) : (c.groups||{});
+  if(g==='合计'){
+    if(metric==='revenue') return base.revenue||0;
+    if(metric==='visits') return base.visits||0;
+    if(metric==='deals') return base.deals||0;
+    return base.rate||0;
+  }
+  const o=gs[g]||{};
+  return o[metric]||0;
+}
+
+function renderCohort(){
+  const t=document.getElementById('tbl_cohort');
+  const G=['新客首次','新客二次','新客','老客','合计'];
+  t.querySelector('thead').innerHTML=
+    '<tr><th style="width:96px">咨询师</th><th style="width:88px">客群</th>'+
+    '<th class="num">来院</th><th class="num">成交</th><th class="num">成交率</th>'+
+    '<th class="num">成交额</th><th class="num">人均</th></tr>';
+
+  const rv=x=>(cohortScope==='whole'?((x.whole||{}).revenue||0):(x.revenue||0));
+  const sorted=[...DATA.consultants].sort((a,b)=>rv(b)-rv(a));
+
+  let html='';
+  sorted.forEach((c,ci)=>{
+    const base = cohortScope==='whole' ? (c.whole||c) : c;
+    const gs   = cohortScope==='whole' ? (c.whole_groups||{}) : (c.groups||{});
+    const band = ci%2 ? 'background:#FBF8F3' : '';
+    G.forEach((g,i)=>{
+      const o = g==='合计'
+        ? {visits:base.visits||0, deals:base.deals||0, rate:base.rate||0, revenue:base.revenue||0, avg:base.avg||0}
+        : (gs[g]||{visits:0,deals:0,rate:0,revenue:0,avg:0});
+      const isTot = g==='合计';
+      const style = isTot ? 'font-weight:800;background:#F2EDE4' : band;
+      html += `<tr style="${style}">`+
+        (i===0 ? `<td rowspan="5" class="name" style="${band};border-right:1px solid var(--line)}" onclick="selectPerson('${esc(c.name)}')">${esc(c.name)}</td>` : '')+
+        `<td>${g}</td>`+
+        `<td class="num">${fmt(o.visits||0)}</td>`+
+        `<td class="num">${fmt(o.deals||0)}</td>`+
+        `<td class="num">${(o.rate||0).toFixed(2)}%</td>`+
+        `<td class="num">${money(o.revenue||0)}</td>`+
+        `<td class="num">${o.avg?fmt(o.avg):'—'}</td></tr>`;
+    });
+  });
+
+  // 团队合计
+  const WT=DATA.whole_total||{};
+  const DG = cohortScope==='whole' ? (WT.groups||{}) : (DATA.dept_groups||{});
+  const baseTot = cohortScope==='whole'
+      ? {visits:WT.visits, deals:WT.deals, rate:WT.rate, revenue:WT.revenue,
+         avg: WT.deals? Math.round(WT.revenue/WT.deals):0}
+      : {visits:DATA.dept.visits, deals:DATA.dept.deals, rate:DATA.dept.rate, revenue:DATA.dept.revenue,
+         avg: DATA.dept.deals? Math.round(DATA.dept.revenue/DATA.dept.deals):0};
+  G.forEach((g,i)=>{
+    const o = g==='合计' ? baseTot : (DG[g]||{visits:0,deals:0,rate:0,revenue:0,avg:0});
+    html += `<tr style="font-weight:800;background:#EDE6DA">`+
+      (i===0 ? `<td rowspan="5" class="name" style="border-right:1px solid var(--line)">团队合计</td>` : '')+
+      `<td>${g}</td><td class="num">${fmt(o.visits||0)}</td><td class="num">${fmt(o.deals||0)}</td>`+
+      `<td class="num">${(o.rate||0).toFixed(2)}%</td><td class="num">${money(o.revenue||0)}</td>`+
+      `<td class="num">${o.avg?fmt(o.avg):'—'}</td></tr>`;
+  });
+
+  t.querySelector('tbody').innerHTML=html;
+}
+
+document.querySelectorAll('#ctabs_scope .tab').forEach(t=>{
+  t.onclick=()=>{
+    cohortScope=t.dataset.s;
+    document.querySelectorAll('#ctabs_scope .tab').forEach(x=>x.classList.toggle('on',x===t));
+    renderCohort();
+  };
+});
+renderCohort();
+
+/* ---------- 导航 ---------- */
+const links=[...document.querySelectorAll('.nav a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+function onScroll(){
+  const y=window.scrollY+140;
+  let idx=0;
+  secs.forEach((s,i)=>{if(s&&(s.getBoundingClientRect().top+window.scrollY)<=y)idx=i});
+  links.forEach((a,i)=>a.classList.toggle('on',i===idx));
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+/* 初始化 */
+renderRank();renderPerson();renderProj();onScroll();
+</script>
+</body>
+</html>

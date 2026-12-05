@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*.xlsx
+*看板*.html
+net_data_raw.json
+net_dashboard_data.json
+dashboard_data.json
+net_whole.json
+net_media_med.json
+net_media_people.json
+config.json
