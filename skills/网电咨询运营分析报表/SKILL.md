@@ -186,6 +186,9 @@ python sanfang_build.py --data "<输出目录>/sanfang_data.json" --out "<输出
 
 ## 陷阱
 
+- **模板只有一个源：`scripts/net_template.html`。** 产物目录（如 `D:\DSH\...
+et_template.html`）里的同名文件只是构建副本，在上面改的东西下次从 skill 重建就会消失——⑥ 媒介分析就这么丢过一次（skill 里是旧的「双线对照」版，产物目录那份才是新的）。改模板只改 skill，再重建。
+
 - **别把 `fieldConsultant` 的数据当网电。** 两个 rpx 名字只差前缀，人数差一倍（现场 11 人 / 网电 40 条目）。
 - **`netConsultant.rpx` 传 section 无效**，永远返回全院；科室口径只能用 `netConsultantLevel1.rpx`。
 - **网电全院的 `合计` 行没有客群拆分**（只有 `合计/合计`），客群总额要按人累加。
