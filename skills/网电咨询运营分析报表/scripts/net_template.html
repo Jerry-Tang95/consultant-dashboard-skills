@@ -508,19 +508,25 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
       g+='<line x1="'+L+'" y1="'+y+'" x2="'+Rt+'" y2="'+y+'" stroke="#EDE6DA"/>';
       g+='<text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10.5" fill="#9A9184">'+Math.round(mx*f/1e4)+'万</text>';
     });
+    const amtLabels=[];
     T.forEach((t,i)=>{
       const cx=L+(Rt-L)/T.length*(i+0.5);
       g+='<rect x="'+(cx-bw/2)+'" y="'+yr(t.revenue)+'" width="'+bw+'" height="'+(B-yr(t.revenue))+'" rx="3" fill="#C8A063" opacity=".85"/>';
-      g+='<text x="'+cx+'" y="'+(yr(t.revenue)-7)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#1B2A41">'+(t.revenue/1e4).toFixed(0)+'万</text>';
+      const bh=B-yr(t.revenue);
+      const ly=bh>=30?yr(t.revenue)+18:yr(t.revenue)-7;
+      const lf=bh>=30?'#4A3A22':'#1B2A41';
+      amtLabels.push('<text x="'+cx+'" y="'+ly+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+lf+'" stroke="#fff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">'+(t.revenue/1e4).toFixed(0)+'万</text>');
       g+='<text x="'+cx+'" y="'+(B+18)+'" text-anchor="middle" font-size="11.5" fill="#6B6357">'+H.months[i].slice(5)+' 月</text>';
+      g+='<text x="'+cx+'" y="'+(B+34)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1B2A41">'+T[i].rate.toFixed(1)+'%</text>';
     });
     const pts=T.map((t,i)=>[L+(Rt-L)/T.length*(i+0.5), ry(t.rate)]);
     g+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#1B2A41" stroke-width="2" stroke-dasharray="5 4"/>';
     pts.forEach((p,i)=>{
       g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.6" fill="#fff" stroke="#1B2A41" stroke-width="2"/>';
-      g+='<text x="'+(p[0]+8)+'" y="'+(p[1]-8)+'" font-size="10.5" font-weight="700" fill="#1B2A41">'+T[i].rate.toFixed(1)+'%</text>';
+      /* 成交率数值放到底部单独一行，避免与柱顶金额/虚线打架 */
     });
-    g+='<text x="'+Rt+'" y="'+(Tp-8)+'" text-anchor="end" font-size="10" fill="#9A9184">虚线 = 成交率（右轴 55–70%）</text>';
+    g+=amtLabels.join('');
+    g+='<text x="'+Rt+'" y="'+(Tp-8)+'" text-anchor="end" font-size="10" fill="#9A9184">虚线 = 成交率（右轴 55–70%）；底部数字 = 当月成交率</text>';
     el.innerHTML=g;
   })();
 
