@@ -80,36 +80,45 @@ def rows7(name, rec):
     return out
 
 
-def fetch_media_cons(ym, end_day):
-    """咨询师 × 来源 明细：维度=咨询师+媒介，取每位咨询师在每个来源下的小计行。
+def fetch_media_cons(ym, end_day, names):
+    """咨询师 × 来源：维度=咨询师+媒介，按媒介名白名单识别不整齐的左表列。
 
-    22 列：0建档 1预约 2预约率 3一级预约 4新客首次来院 5新客二次来院 6新客来院 7老客来院
-    8总来院 9新客首次来院率 10新客首次成交 11新客二次成交 12新客成交 13老客成交 14总成交
-    15新客成交率 16新客首次金额 17新客二次金额 18新客金额 19老客金额 20总金额 21新客人均金额
+    报表左表是缩进式的，同一张表里既有 [咨询师, 媒介, 二级] 也有 [媒介, 咨询师]，
+    所以不能按固定下标取，改成：找到等于已知一级媒介名的格子做「媒介」，
+    找到带 (工号) 的格子做「咨询师」，其余忽略；小计/汇总行跳过。
 
-    注意：报表只能归属到「有咨询师」的部分，未分配咨询师的记录不在明细里，
-    所以明细合计可能小于来源合计——这个差额会原样返回，由看板标注，不做补齐。
+    只累加明细行（不去碰「小计：」行，否则会翻倍）。
     """
     import urllib.parse
+    known = set(names)
     m, l = fetch("netConsultantMediaChannel.rpx", "netConsultantMediaChannel_arg.rpx",
                  "&twolevwd=" + urllib.parse.quote("咨询师+媒介"), ym, end_day)
-    out = {}
+    acc = {}
     for lr, mr in zip(l, m):
-        if len(lr) < 3 or len(mr) < 22:
+        if len(mr) < 22:
             continue
-        who, med, sub = lr[0].strip(), lr[1].strip(), lr[2].strip()
-        if sub not in ("小计：", "小计:") or not med or "汇总" in who or not re.search(r"\(\d+\)$", who):
+        cells = [c.strip() for c in lr if c and c.strip()]
+        if not cells or any("小计" in c or "汇总" in c for c in cells):
+            continue
+        med = next((c for c in cells if c in known), None)
+        who = next((c for c in cells if re.search(r"\(\d+\)$", c)), None)
+        if not med or not who:
             continue
         v = [num(x) for x in mr[:22]]
-        out.setdefault(med, []).append({
-            "name": re.sub(r"\(\d+\)$", "", who).strip(),
-            "new_visits": int(v[6]), "new_deals": int(v[12]),
-            "visits": int(v[8]), "deals": int(v[14]),
-            "rate": round(v[14] / v[8] * 100, 2) if v[8] else 0.0,
-            "revenue": round(v[20], 2),
-            "avg": round(v[20] / v[14], 2) if v[14] else 0.0,
-            "new_rev": round(v[18], 2), "old_rev": round(v[19], 2), "book": int(v[0]),
-        })
+        name = re.sub(r"\(\d+\)$", "", who).strip()
+        key = (med, name)
+        o = acc.setdefault(key, {"name": name, "new_visits": 0, "new_deals": 0, "visits": 0, "deals": 0,
+                                 "revenue": 0.0, "new_rev": 0.0, "old_rev": 0.0, "book": 0})
+        o["new_visits"] += int(v[6]); o["new_deals"] += int(v[12])
+        o["visits"] += int(v[8]); o["deals"] += int(v[14])
+        o["revenue"] += v[20]; o["new_rev"] += v[18]; o["old_rev"] += v[19]; o["book"] += int(v[0])
+
+    out = {}
+    for (med, name), o in acc.items():
+        o["rate"] = round(o["deals"] / o["visits"] * 100, 2) if o["visits"] else 0.0
+        o["avg"] = round(o["revenue"] / o["deals"], 2) if o["deals"] else 0.0
+        o["revenue"] = round(o["revenue"], 2)
+        out.setdefault(med, []).append(o)
     for med in out:
         out[med].sort(key=lambda x: -x["revenue"])
     return out
@@ -337,6 +346,19 @@ def main():
     pm, pl = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", pym, end_day)
     ppl = nb.parse(pm, pl)
     ptot = total_of(ppl)
+
+    full_month = end_day == calendar.monthrange(y, m)[1]
+    pym2 = None
+    if full_month:
+        py2, pmo2 = int(pym[:4]), int(pym[5:])
+        py2, pm2 = (py2, pmo2 - 1) if pmo2 > 1 else (py2 - 1, 12)
+        pym2 = f"{py2}-{pm2:02d}"
+        try:
+            m2, l2 = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", pym2, end_day)
+            ppl2 = nb.parse(m2, l2)
+            ptot2 = total_of(ppl2)
+        except Exception:
+            ptot2 = None
     def gsum(rows):
         out = {}
         for rec in rows.values():
@@ -351,7 +373,10 @@ def main():
 
     cohort_hist = {"2026-11": {}, "2026-12": {}}
 
-    for label, tot in ((pym, ptot), (ym, whole_total_raw)):
+    pairs = [(pym, ptot), (ym, whole_total_raw)]
+    if pym2 and ptot2:
+        pairs.insert(0, (pym2, ptot2))
+    for label, tot in pairs:
         if not tot:
             continue
         hist["months"].append(label)
@@ -369,7 +394,7 @@ def main():
                                 for g in GROUPS[:4]}
                         for pname in proj_people} for c in consultants},
         "media_l1": media_l1,
-        "media_cons": fetch_media_cons(ym, end_day),
+        "media_cons": fetch_media_cons(ym, end_day, [m["name"] for m in media_l1]),
         "media_l2": media_l2,
         "media_proj": {},
         "media_proj_l1": {},

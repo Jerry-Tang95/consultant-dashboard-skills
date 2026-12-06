@@ -565,7 +565,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
       g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.6" fill="#fff" stroke="#1B2A41" stroke-width="2"/>';
       /* 成交率数值放到底部一行，与网电看板一致 */
     });
-    g+='<text x="'+Rt+'" y="'+(Tp-8)+'" text-anchor="end" font-size="10" fill="#9A9184">虚线 = 成交率（右轴 '+Math.round(raMin)+'–'+Math.round(raMax)+'%）；底部数字 = 当月成交率</text>';
+    g+='<text x="'+Rt+'" y="'+(Tp-8)+'" text-anchor="end" font-size="10" fill="#9A9184">虚线 = 成交率（右轴 '+Math.round(raMin)+'–'+Math.round(raMax)+'%）</text>';
     el.innerHTML=g;
   })();
 
