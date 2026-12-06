@@ -512,10 +512,12 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     T.forEach((t,i)=>{
       const cx=L+(Rt-L)/T.length*(i+0.5);
       g+='<rect x="'+(cx-bw/2)+'" y="'+yr(t.revenue)+'" width="'+bw+'" height="'+(B-yr(t.revenue))+'" rx="3" fill="#C8A063" opacity=".85"/>';
+      /* 与现场看板一致：金额放在柱内底部，离顶部虚线越远越好 */
       const bh=B-yr(t.revenue);
-      const ly=bh>=30?yr(t.revenue)+18:yr(t.revenue)-7;
-      const lf=bh>=30?'#4A3A22':'#1B2A41';
-      amtLabels.push('<text x="'+cx+'" y="'+ly+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+lf+'" stroke="#fff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">'+(t.revenue/1e4).toFixed(0)+'万</text>');
+      const inBar=bh>=30;
+      const ly=inBar?B-10:yr(t.revenue)-7;
+      const lf=inBar?'#4A3A22':'#1B2A41';
+      amtLabels.push('<text x="'+cx+'" y="'+ly+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+lf+'">'+(t.revenue/1e4).toFixed(0)+'万</text>');
       g+='<text x="'+cx+'" y="'+(B+18)+'" text-anchor="middle" font-size="11.5" fill="#6B6357">'+H.months[i].slice(5)+' 月</text>';
       g+='<text x="'+cx+'" y="'+(B+34)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1B2A41">'+T[i].rate.toFixed(1)+'%</text>';
     });
