@@ -158,7 +158,7 @@ details[open] summary:before{content:"▾ "}
 
 
 /* ---------- 三方看板补充 ---------- */
-.kpis{grid-template-columns:repeat(6,1fr)}
+@media (min-width:1101px){.kpis{grid-template-columns:repeat(6,1fr)}}
 .daydet:empty{display:none}
 .chart{width:100%;height:auto;display:block}
 .chart .ax{font-size:10.5px;fill:#8A94A0}
@@ -448,7 +448,7 @@ const SECTIONS = [
   ['s5', '客群结构'], ['s6', '30 天趋势'], ['s7', '质量诊断'], ['s8', '原始数据'], ['s9', '口径说明']
 ];
 $('#nav').innerHTML = SECTIONS.map(([id, t], i) =>
-  `<a href="#${id}" data-t="${id}"><span class="ic">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('');
+  `<a href="#${id}" data-t="${id}"><span class="ic">${String(i + 1).padStart(2, '0')}</span><span class="tx">${t}</span></a>`).join('');
 const navLinks = [...document.querySelectorAll('#nav a')];
 new IntersectionObserver(es => {
   es.forEach(e => {
@@ -470,13 +470,14 @@ document.title = '三方营销质量看板 · ' + YM;
 
 /* ================= ① 总览 ================= */
 const N = D.nov, O = D.oct;
-function kpi(k, v, s, mom, hl) {
+function kpi(k, v, s, mom, hl, unit) {
   const cls = mom == null ? '' : (mom >= 0 ? 'good' : 'bad');
   const arrow = mom == null ? '' : (mom >= 0 ? '▲' : '▼');
+  const num = mom == null ? '' : (unit === 'pt' ? `${Math.abs(mom).toFixed(1)}pt` : `${Math.abs(mom).toFixed(1)}%`);
   return `<div class="kpi${hl ? ' hl' : ''}">
     <div class="k">${k}</div><div class="v">${v}</div>
     <div class="s">${s}</div>
-    ${mom == null ? '' : `<div class="mom ${cls}">${arrow} ${Math.abs(mom).toFixed(1)}% <span style="opacity:.65;font-weight:600">环比</span></div>`}
+    ${mom == null ? '' : `<div class="mom ${cls}">${arrow} ${num} <span style="opacity:.65;font-weight:600">环比</span></div>`}
   </div>`;
 }
 $('#kpis').innerHTML = [
@@ -484,7 +485,7 @@ $('#kpis').innerHTML = [
   kpi('来院人数', money(N.来院), `10 月 ${money(O.来院)}`, delta(N.来院, O.来院)),
   kpi('成交人数', money(N.成交), `10 月 ${money(O.成交)}`, delta(N.成交, O.成交)),
   kpi('成交金额', '¥' + wan(N.金额), `10 月 ¥${wan(O.金额)}`, delta(N.金额, O.金额)),
-  kpi('成交率', pct(N.成交率), `成交/来院 · 10月 ${pct(O.成交率)}`, delta(N.成交率, O.成交率)),
+  kpi('成交率', pct(N.成交率), `成交/来院 · 10月 ${pct(O.成交率)}`, N.成交率 - O.成交率, false, 'pt'),
   kpi('人均', '¥' + money(N.人均), `成交金额/成交人数`, delta(N.人均, O.人均))
 ].join('');
 
