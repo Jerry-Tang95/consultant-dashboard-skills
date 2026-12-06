@@ -186,6 +186,25 @@ python net_mtd.py --ym 2026-12 --ed 2026-12-05 --out "<输出目录>"
 - 不做三月趋势、不做全月环比——那些留给月末的正式看板
 - `net_mtd.fetch()` 每次从 `ORIG` 重建参数；直接对 `nb.PARAMS` 连续 replace 会因基准已被改写而抓错区间（踩过）
 
+## 月中出「月度看板」怎么处理（2026-12 实践）
+
+`net_lib._month_params()` 已按 `GD_CRM_YM` 生成区间，截止日**不超过昨天**；`net_build_data` 的 meta.month / shi_cohort 也跟 ym 走，模板标题、归因、周期全部动态。跑法：
+
+```bash
+export GD_CRM_YM=2026-12 GD_CRM_OUT="D:/DSH/整形运营分析_2026-12"
+python net_dept.py            # Level1/Level2 → net_dept.json
+python net_fetch.py           # 全院 → net_data_raw.json（需先有 net_whole.json）
+python net_media_dim.py && python net_build_data.py && python net_media_build.py
+python build_net_dashboard.py
+```
+
+月中只有几天时：
+
+- `net_hist.json` 只放**两期同期**（上月 1~5 日 + 本月 1~5 日），模板会自动把趋势标题改成「近 2 期趋势」，KPI 显示「较上期」——拿 5 天比上月全月是假结论。
+- 10 月这类更早月份**查不到部分区间**（CRM 只保留整月），所以做不了三期同期，只能用两期。
+- 现场线当月未出数时，`DATA.shi_total` 为空，模板会自动隐藏「客群：网电 vs 现场」卡。
+- `net_fetch.py` 曾因 `from net_lib import ...` 漏了 `parse` 而 NameError，已补。
+
 ## 已知现象（示例月份）
 
 - 全院：616 来院 / 378 成交 / 61.36%，人均约 1.2 万

@@ -20,7 +20,7 @@ GUID = {"颌面整形": "3EA1105732D74ED8A0E990622F5A8C22",
         "正畸项目": "64B0983DFF2649FB9854AFCA00BA689A"}
 
 
-from net_lib import T, fetch, num, PARAMS, GUID, OUT
+from net_lib import T, fetch, num, parse, PARAMS, GUID, OUT
 
 
 if __name__ == '__main__':

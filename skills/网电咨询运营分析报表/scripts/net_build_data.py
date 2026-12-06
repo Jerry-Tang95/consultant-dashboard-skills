@@ -121,7 +121,7 @@ for g in G4:
                      "revenue": r, "avg": round(r / q) if q else 0}
 
 data = {
-    "meta": {"month": "2026-11", "line": "网电"},
+    "meta": {"month": C["ym"], "line": "网电"},
     "consultants": cons, "dept": dept_tot, "dept_groups": dept_groups,
     "project_totals": proj_tot, "project_groups": project_groups,
     "consultant_project_groups": cpg, "whole_total": wt_all,
@@ -129,7 +129,7 @@ data = {
     "net_cohort": net_cohort,
     "shi_total": ({k: SHI["whole_total"][k] for k in ("visits", "deals", "rate", "revenue", "avg")}
                   if SHI else {}),
-    "shi_cohort": SHI.get("whole_cohort_hist", {}).get("2026-11", {}),
+    "shi_cohort": SHI.get("whole_cohort_hist", {}).get(C["ym"], {}),
     "shi_people": ({c["name"]: c["whole"] for c in SHI["consultants"]} if SHI else {}),
 }
 

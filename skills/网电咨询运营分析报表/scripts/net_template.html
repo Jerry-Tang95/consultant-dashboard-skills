@@ -162,7 +162,7 @@ details[open] summary:before{content:"▾ "}
 <body>
 
 <aside class="sidebar">
-  <div class="brand"><b>网电咨询运营看板</b><span>2026年11月 · 网电咨询师</span></div>
+  <div class="brand"><b>网电咨询运营看板</b><span id="brandSub">网电咨询师</span></div>
   <nav class="nav" id="nav">
     <a href="#overview" class="on"><span class="ic">◈</span><span>总览</span></a>
     <a href="#ranking"><span class="ic">①</span><span>咨询师总榜</span></a>
@@ -175,14 +175,14 @@ details[open] summary:before{content:"▾ "}
     <a href="#raw"><span class="ic">⑧</span><span>原始数据</span></a>
     <a href="#method"><span class="ic">⑨</span><span>口径与校验</span></a>
   </nav>
-  <div class="side-foot">数据：全院分析报表 · 网电咨询师<br>周期：2026-11-01 ~ 11-30<br>取数：2026-12-05</div>
+  <div class="side-foot">数据：全院分析报表 · 网电咨询师<br><span id="footPeriod">周期：—</span><br><span id="footFetch">取数：—</span></div>
 </aside>
 
 <main>
 
 <!-- 1 总览 -->
 <section id="overview">
-  <h2>网电咨询运营看板 · 11 月总览 <span class="badge">全院</span></h2>
+  <h2 id="pageH2">网电咨询运营看板 <span class="badge">全院</span></h2>
   <div class="lead">全院视角：这个月做了多少、比上月为什么增减、钱从哪些科室/客群/渠道来、哪几处在漏。</div>
   <div class="rule"></div>
 
@@ -190,20 +190,20 @@ details[open] summary:before{content:"▾ "}
   <div class="warn" id="scope_bar" style="margin-top:14px"></div>
 
   <div class="card" style="margin-top:16px">
-    <h3>环比归因 · 10 月 → 11 月</h3>
+    <h3 id="wfTitle">环比归因</h3>
     <div class="sub" id="wf_sub">业绩 = 来院量 × 成交率 × 客单价，三因子拆到「谁拉的、谁拖的」</div>
     <svg id="chart_wf" width="100%" height="262"></svg>
   </div>
 
   <div class="grid2" style="margin-top:16px">
     <div class="card">
-      <h3>三个月趋势</h3>
-      <div class="sub">9 / 10 / 11 月 · 全院开单业绩与成交率</div>
+      <h3 id="trendTitle">趋势</h3>
+      <div class="sub" id="trend_sub">全院开单业绩与成交率</div>
       <svg id="chart_trend" width="100%" height="250"></svg>
     </div>
     <div class="card">
       <h3>板块贡献</h3>
-      <div class="sub">11 月整形板块成交金额 · 右侧为占科室比</div>
+      <div class="sub" id="deptSub">整形板块成交金额 · 右侧为占科室比</div>
       <div id="dept_bars"></div>
       <div class="note" style="margin-top:8px;font-size:11.5px;line-height:1.7;color:#8A6B3F;background:#FBF6EC;border-left:3px solid #C8A063;padding:7px 9px;border-radius:4px">
         <b>口径提醒：</b>颌面 / 正颌 / 正畸 三项是<b>科室级</b>数字，现场线与网电线看到的是同一组（两条线覆盖同一批客户），
@@ -214,8 +214,8 @@ details[open] summary:before{content:"▾ "}
 
   <div class="grid2" style="margin-top:16px">
     <div class="card">
-      <h3>客群：网电 vs 现场</h3>
-      <div class="sub">11 月 · 全院口径 · 金=网电 灰=现场</div>
+      <h3 id="cohTitle">客群：网电 vs 现场</h3>
+      <div class="sub" id="cohSub">全院口径 · 金=网电 灰=现场</div>
       <div id="cohort_cmp"></div>
     </div>
     <div class="card">
@@ -456,7 +456,7 @@ details[open] summary:before{content:"▾ "}
         网电科室：netConsultantLevel1.rpx（section=PLASTIC，整形口径）<br>
         项目级：netConsultantLevel2.rpx（typename）<br>
         对照线：fieldConsultant.rpx（现场，仅取合计做并列）<br>
-        周期：2026-11-01 ~ 2026-11-30
+        周期：<span id="metaPeriod">—</span>
       </div>
     </div>
     <div class="card">
@@ -487,7 +487,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 
 /* ---------- 总览 ---------- */
 (function(){
-  const H=DATA.whole_hist, T=H.total, cur=T[2], prev=T[1];
+  const H=DATA.whole_hist, T=H.total, cur=T[T.length-1], prev=T[T.length-2];
+  const curLab=(H.months[T.length-1]||'').slice(5)+' 月', prevLab=(H.months[T.length-2]||'').slice(5)+' 月';
   const pct=(a,b)=> b? (a-b)/b*100 : 0;
   const sg=v=>(v>=0?'▲':'▼');
   const cl=v=>v>=0?'good':'bad';
@@ -502,13 +503,38 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   document.getElementById('kpis').innerHTML=K.map(k=>
     '<div class="kpi'+(k[6]?' hl':'')+'"><div class="k">'+k[0]+'</div>'+
     '<div class="v">'+k[1]+'<small>'+k[2]+'</small></div>'+
-    '<div class="s">10 月 '+k[3]+'</div>'+
-    '<div class="mom '+k[5]+'">'+k[4]+' <span style="font-weight:600;opacity:.75">较上月</span></div></div>').join('');
+    '<div class="s">'+prevLab+' '+k[3]+'</div>'+
+    '<div class="mom '+k[5]+'">'+k[4]+' <span style="font-weight:600;opacity:.75">较上期</span></div></div>').join('');
 
   const bar=document.getElementById('scope_bar');
-  if(bar) bar.innerHTML='口径：本页<b>全部为全院口径</b>（11 月 '+fmt(cur.visits)+' 来院 / '+fmt(cur.deals)+
+  if(bar) bar.innerHTML='口径：本页<b>全部为全院口径</b>（'+curLab+' '+fmt(cur.visits)+' 来院 / '+fmt(cur.deals)+
     ' 成交 / '+cur.rate.toFixed(2)+'% / '+money(cur.revenue)+' 元）。'+
     '②客群 ③矩阵 ⑤项目 与原始表为<b>整形口径</b>；①总榜 ④画像 ⑥媒介 ⑦人效 为<b>全院口径</b>。网电与现场不可相加。';
+
+  const _ym=(DATA.meta||{}).month||''; const _y=_ym.slice(0,4), _m=parseInt(_ym.slice(5))||1;
+  const _last=new Date(+_y,_m,0).getDate();
+  const _period=`${_ym}-01 ~ ${_ym}-${String(Math.min(_last,new Date().getDate()-1)).padStart(2,'0')}`;
+  document.title='网电咨询运营看板 · '+_ym;
+  const _set=(id,v)=>{const e=document.getElementById(id); if(e) e.innerHTML=v;};
+  _set('brandSub', _ym.slice(0,4)+'年'+(+_ym.slice(5))+'月 · 网电咨询师');
+  _set('footPeriod','周期：'+_period);
+  _set('footFetch','取数：'+new Date().toISOString().slice(0,10));
+  _set('pageH2', `网电咨询运营看板 · ${+_ym.slice(5)} 月总览 <span class="badge">全院</span>`);
+  _set('wfTitle', `环比归因 · ${prevLab} → ${curLab}`);
+  _set('deptSub', `${curLab}整形板块成交金额 · 右侧为占科室比`);
+  _set('cohSub', `${curLab} · 全院口径 · 金=网电 灰=现场`);
+  _set('metaPeriod', _period);
+  const tt=document.getElementById('trendTitle');
+  if(tt) tt.textContent = T.length===3 ? '三个月趋势' : `近 ${T.length} 期趋势`;
+  const ts=document.getElementById('trend_sub');
+  if(ts) ts.textContent=H.months.map(x=>x.slice(5)).join(' / ')+' 月 · 全院开单业绩与成交率';
+
+  /* 现场线没有本月数据时，客群双线不可比，直接隐藏 */
+  const _shi=(DATA.shi_total||{});
+  if(!_shi.revenue){
+    const _c=document.getElementById('cohTitle') && document.getElementById('cohTitle').closest('.card');
+    if(_c){ _c.style.display='none'; }
+  }
 
   /* 归因 */
   /* 三因子一律用精确比例（deals/visits、revenue/deals）：
@@ -1135,7 +1161,7 @@ function renderM2(){
   }
   const H7=['姓名','客群','来院','成交','成交率','成交额','人均'];
   const defs=[
-    {id:'w',title:'网电咨询师 · 全院口径（40 条目 × 5 组 = '+scopeRows('whole').length+' 行）',head:H7,rows:scopeRows('whole')},
+    {id:'w',title:'网电咨询师 · 全院口径（'+DATA.consultants.length+' 条目 × 5 组 = '+scopeRows('whole').length+' 行）',head:H7,rows:scopeRows('whole')},
     {id:'c',title:'网电咨询师 · 整形口径（'+scopeRows('dept').length+' 行）',head:H7,rows:scopeRows('dept')},
     {id:'hm',title:'网电 · 颌面整形（项目级）',head:H7,rows:projRows('颌面整形')},
     {id:'zh',title:'网电 · 正颌整形（项目级）',head:H7,rows:projRows('正颌整形')},
