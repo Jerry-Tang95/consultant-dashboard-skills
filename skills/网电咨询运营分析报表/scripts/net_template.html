@@ -985,7 +985,7 @@ function renderProj(){
   let cum=0;const pts=[];
   sorted.forEach(c=>{cum+=wr(c);pts.push({n:c.name,v:cum/WT.revenue*100})});
   const sub=document.getElementById('cum_sub');
-  if(sub) sub.textContent=`按全院业绩从高到低累计；前 4 人已达 ${(top4/WT.revenue*100).toFixed(1)}%`;
+  if(sub) sub.textContent=`按全院业绩从高到低累计；前 4 人已达 ${(top4/WT.revenue*100).toFixed(1)}%` + '：' + ranked.slice(0,4).map(c=>c.name).join(' · ');
   const X=i=>L+(R-L)*(i/(pts.length-1||1)), Y=v=>B-(B-T)*v/100;
   s.appendChild(el('line',{x1:L,y1:B,x2:R,y2:B,stroke:C.line}));
   for(let g=0;g<=100;g+=25){
@@ -993,10 +993,15 @@ function renderProj(){
     s.appendChild(el('text',{x:L-8,y:Y(g)+4,'text-anchor':'end','font-size':10,fill:C.muted},g+'%'));
   }
   s.appendChild(el('polyline',{points:pts.map((p,i)=>`${X(i)},${Y(p.v)}`).join(' '),fill:'none',stroke:C.gold,'stroke-width':2.5}));
+  /* 80% 高风险线 */
+  s.appendChild(el('line',{x1:L,y1:Y(80),x2:R,y2:Y(80),stroke:'#B4552D','stroke-dasharray':'4 4',opacity:.55}));
+  s.appendChild(el('text',{x:R-4,y:Y(80)-6,'text-anchor':'end','font-size':10,fill:'#B4552D'},'80% 高风险线'));
+  /* 横轴只标名次，不再把几十个人名挤在一起 */
   pts.forEach((p,i)=>{
-    s.appendChild(el('circle',{cx:X(i),cy:Y(p.v),r:4,fill:C.navy}));
-    s.appendChild(el('text',{x:X(i),y:B+18,'text-anchor':'middle','font-size':10,fill:C.muted},p.n));
+    s.appendChild(el('circle',{cx:X(i),cy:Y(p.v),r:i<4?5:4,fill:i<4?C.gold:C.navy}));
+    if(i===0||(i+1)%5===0)s.appendChild(el('text',{x:X(i),y:B+18,'text-anchor':'middle','font-size':10,fill:C.muted},i+1));
   });
+  s.appendChild(el('text',{x:L,y:B+34,'text-anchor':'start','font-size':10,fill:C.muted},'横轴=名次（第 1 名业绩最高）'));
 })();
 
 /* ---------- 原始数据 ---------- */
