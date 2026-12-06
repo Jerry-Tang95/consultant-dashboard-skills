@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>现场咨询运营看板 · 2026年11月</title>
+<title>现场咨询运营看板 · {{YM_CN}}</title>
 <style>
 :root{
   --navy:#16324F; --navy2:#2A5478; --gold:#B8894A; --red:#A63D4E; --green:#2E7355;
@@ -162,7 +162,7 @@ details[open] summary:before{content:"▾ "}
 <body>
 
 <aside class="sidebar">
-  <div class="brand"><b>现场咨询运营看板</b><span>2026年11月 · 现场咨询师</span></div>
+  <div class="brand"><b>现场咨询运营看板</b><span>{{YM_CN}} · 现场咨询师</span></div>
   <nav class="nav" id="nav">
     <a href="#overview" class="on"><span class="ic">◈</span><span>总览</span></a>
     <a href="#ranking"><span class="ic">①</span><span>咨询师总榜</span></a>
@@ -175,14 +175,14 @@ details[open] summary:before{content:"▾ "}
     <a href="#raw"><span class="ic">⑧</span><span>原始数据</span></a>
     <a href="#method"><span class="ic">⑨</span><span>口径与校验</span></a>
   </nav>
-  <div class="side-foot">数据：全院分析报表 · 现场咨询师<br>周期：2026-11-01 ~ 11-30<br>取数：2026-12-05</div>
+  <div class="side-foot">数据：全院分析报表 · 现场咨询师<br>周期：{{RANGE}}<br>取数：{{TAKE_DATE}}</div>
 </aside>
 
 <main>
 
 <!-- 1 总览 -->
 <section id="overview">
-  <h2>现场咨询运营看板 · 11 月总览 <span class="badge">全院</span></h2>
+  <h2>现场咨询运营看板 · {{M_CN}} 月总览 <span class="badge">全院</span></h2>
   <div class="lead">全院视角：这个月做了多少、比上月为什么增减、钱从哪些科室/客群/渠道来、哪几处在漏。</div>
   <div class="rule"></div>
 
@@ -190,20 +190,20 @@ details[open] summary:before{content:"▾ "}
   <div class="warn" id="scope_bar" style="margin-top:14px"></div>
 
   <div class="card" style="margin-top:16px">
-    <h3>环比归因 · 10 月 → 11 月</h3>
+    <h3>环比归因 · {{PREV_M_CN}} 月 → {{M_CN}} 月</h3>
     <div class="sub" id="wf_sub">业绩 = 来院量 × 成交率 × 客单价，三因子拆到「谁拉的、谁拖的」</div>
     <svg id="chart_wf" width="100%" height="220"></svg>
   </div>
 
   <div class="grid2" style="margin-top:16px">
     <div class="card">
-      <h3>三个月趋势</h3>
-      <div class="sub">9 / 10 / 11 月 · 全院开单业绩与成交率</div>
+      <h3>{{TREND_TITLE}}</h3>
+      <div class="sub">{{RANGE_CN}} · 全院开单业绩与成交率</div>
       <svg id="chart_trend" width="100%" height="250"></svg>
     </div>
     <div class="card">
       <h3>科室贡献</h3>
-      <div class="sub">11 月成交金额 · 括号内为环比</div>
+      <div class="sub">{{M_CN}} 月成交金额 · 括号内为同期环比</div>
       <div id="dept_bars"></div>
     </div>
   </div>
@@ -211,7 +211,7 @@ details[open] summary:before{content:"▾ "}
   <div class="grid2" style="margin-top:16px">
     <div class="card">
       <h3>客群结构变化</h3>
-      <div class="sub">10 月 → 11 月 · 全院</div>
+      <div class="sub">{{PREV_M_CN}} 月 → {{M_CN}} 月 · 全院</div>
       <div id="cohort_cmp"></div>
     </div>
     <div class="card">
@@ -441,7 +441,7 @@ details[open] summary:before{content:"▾ "}
         科室咨询师：fieldConsultantLevel1.rpx（整形口径）<br>
         项目级：fieldConsultantLevel2.rpx（typename）<br>
         媒介：mediaSourceLevel1.rpx（一级 / 二级合计）<br>
-        周期：2026-11-01 ~ 2026-11-30
+        周期：{{RANGE}}
       </div>
     </div>
     <div class="card">
@@ -472,7 +472,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 
 /* ---------- 总览 ---------- */
 (function(){
-  const H=DATA.whole_hist, T=H.total, cur=T[2], prev=T[1], first=T[0];
+  const H=DATA.whole_hist, T=H.total, cur=T[T.length-1], prev=T[T.length-2], first=T[0];
+  const curLab=(H.months[T.length-1]||'').slice(5)+' 月', prevLab=(H.months[T.length-2]||'').slice(5)+' 月';
   const pct=(a,b)=> b? (a-b)/b*100 : 0;
   const sgn=v=>(v>=0?'▲':'▼');
   const cls=v=>v>=0?'good':'bad';
@@ -488,11 +489,11 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   document.getElementById('kpis').innerHTML = kpis.map(k=>
     '<div class="kpi'+(k[6]?' hl':'')+'"><div class="k">'+k[0]+'</div>'+
     '<div class="v">'+k[1]+'<small>'+k[2]+'</small></div>'+
-    '<div class="s">10 月 '+k[3]+'</div>'+
+    '<div class="s">'+prevLab+' '+k[3]+'</div>'+
     '<div class="mom '+k[5]+'">'+k[4]+' <span style="font-weight:600;opacity:.75">较上月</span></div></div>').join('');
 
   const bar=document.getElementById('scope_bar');
-  if(bar) bar.innerHTML='口径：本页<b>全部为全院口径</b>（11 月 '+fmt(cur.visits)+' 来院 / '+
+  if(bar) bar.innerHTML='口径：本页<b>全部为全院口径</b>（{{M_CN}} 月 '+fmt(cur.visits)+' 来院 / '+
     fmt(cur.deals)+' 成交 / '+cur.rate.toFixed(2)+'% / '+money(cur.revenue)+' 元）。'+
     '后续板块 ②客群 ③矩阵 ⑤项目 ⑦来源 ⑨原始表为<b>整形口径</b>；①总榜 ④画像 ⑥人效 为<b>全院口径</b>，各板块标题已注明。';
 
@@ -570,7 +571,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   /* ---- 科室贡献 ---- */
   (function(){
     const names={PLASTIC:'整形',NONINVASIVE:'无创',SKIN:'皮肤',STOMATOLOGY:'口腔'};
-    const rows=Object.keys(names).map(k=>({k,n:names[k],cur:H.dept[k][2],prev:H.dept[k][1]}));
+    const rows=Object.keys(names).filter(k=>H.dept&&H.dept[k]).map(k=>({k,n:names[k],cur:H.dept[k][H.dept[k].length-1],prev:H.dept[k][H.dept[k].length-2]}));
     rows.sort((a,b)=>b.cur.revenue-a.cur.revenue);
     const mx=Math.max(...rows.map(r=>r.cur.revenue),1);
     document.getElementById('dept_bars').innerHTML=rows.map(r=>{
@@ -615,55 +616,10 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
       '<div class="d" style="color:#9A9184">'+fmt(Math.round(r.avg))+'</div></div>').join('');
   })();
 
-  /* ---- 风险清单 ---- */
-  (function(){
-    const C=DATA.consultants||[];
-    const high=C.slice().sort((x,y)=>((y.whole||{}).rate||0)-((x.whole||{}).rate||0));
-    const top2=high.slice(0,2);
-    const stom=H.dept.STOMATOLOGY||[];
-    const zero=C.filter(c=>((c.whole||{}).revenue||0)<=0 && c.isReal);
-    const R=[
-      ['h','口腔连续三个月零成交',
-       '9 / 10 / 11 月来院 <b>'+stom.map(x=>x.visits).join(' / ')+'</b> 人，成交 <b>0</b> 单。要么项目未开单，要么系统没归到科室，需当场核对。','待查'],
-      ['h','客单价是本月下滑主因',
-       '人均 <b>'+fmt(cur.avg)+' 元</b>，环比 <b style="color:#B4552D">'+pct(cur.avg,prev.avg).toFixed(1)+'%</b>，单这一项拖掉 <b style="color:#B4552D">'+fmt(Math.round(ea))+' 元</b>，超过本月总降幅。','已量化'],
-      ['m','增长全靠老客，拉新在退',
-       '新客业绩 <b>'+money((DATA.whole_cohort_hist['2026-11']['新客']||{}).revenue)+'</b>（<b style="color:#B4552D">'+
-       pct(DATA.whole_cohort_hist['2026-11']['新客'].revenue, DATA.whole_cohort_hist['2026-10']['新客'].revenue).toFixed(1)+'%</b>）；老客 '+
-       money(DATA.whole_cohort_hist['2026-11']['老客'].revenue)+'（<b style="color:#2E7D5B">+44.4%</b>）。','结构'],
-      ['m','两位咨询师零 / 负业绩',
-       zero.map(c=>'<b>'+c.name+'</b> '+money((c.whole||{}).revenue||0)).join('、')+'；其中负数为退费冲账。','人效'],
-      ['m','两人成交率显著偏离',
-       top2.map(c=>'<b>'+c.name+'</b> '+((c.whole||{}).rate||0).toFixed(2)+'%（'+
-         ((c.whole||{}).visits||0)+' 人 / '+((c.whole||{}).deals||0)+' 单）').join('、')+
-       '，是团队均值 '+cur.rate.toFixed(2)+'% 的 <b>'+
-       (((top2[0].whole||{}).rate||0)/cur.rate).toFixed(1)+' 倍</b>，需确认真实性或口径。','待查'],
-      ['l','抖音渠道为负值',
-       '全院抖音渠道 11 月 <b style="color:#B4552D">−1,392 元</b>（2 人来院 0 成交），疑为退费冲账或重复归因。','低'],
-    ];
-    document.getElementById('risks').innerHTML=R.map(r=>
-      '<div class="risk"><div class="lv '+r[0]+'">'+({h:'!',m:'·',l:'i'})[r[0]]+'</div>'+
-      '<div><b>'+r[1]+'</b> <span class="tag">'+r[3]+'</span><br>'+r[2]+'</div></div>').join('');
-  })();
+  /* ---- 风险清单 + 结论：由 field_notes.py 按当期数据生成 ---- */
+  document.getElementById('risks').innerHTML = DATA.risk_html || '';
+  document.getElementById('insights').innerHTML = DATA.insights_html || '';
 
-  /* ---- 结论 ---- */
-  const WTR=cur.revenue;
-  const rankW=[...DATA.consultants].sort((a,b)=>((b.whole||{}).revenue||0)-((a.whole||{}).revenue||0));
-  const top4=rankW.slice(0,4).reduce((x,c)=>x+((c.whole||{}).revenue||0),0);
-  document.getElementById('insights').innerHTML=
-    '<div class="ins"><b>量在涨，价在跌</b><p>来院 <span class="hl">+'+pct(cur.visits,prev.visits).toFixed(1)+
-      '%</span>、成交 <span class="hl">+'+pct(cur.deals,prev.deals).toFixed(1)+'%</span>，但业绩 <span class="hl" style="color:#B4552D">'+
-      pct(cur.revenue,prev.revenue).toFixed(1)+'%</span>。问题不在客流，在<b>客单价与项目结构</b>：人均少 '+
-      fmt(prev.avg-cur.avg)+' 元。</p></div>'+
-    '<div class="ins"><b>靠老客托底</b><p>老客 <span class="hl">'+money(DATA.whole_cohort_hist['2026-11']['老客'].revenue)+'</span>（+44.4%），占比从 12.7% 升到 20.3%；'+
-      '新客 −16.2%。<b>拉新效率下降，复购在补位</b>。</p></div>'+
-    '<div class="ins"><b>集中度与结构风险</b><p>前 4 人贡献 <span class="hl">'+(top4/WTR*100).toFixed(1)+'%</span>；整形占全院 <span class="hl">'+
-      (H.dept.PLASTIC[2].revenue/WTR*100).toFixed(1)+'%</span>，口腔连续零成交。人、科室、渠道三重集中。</p></div>';
-
-  document.getElementById('insights').insertAdjacentHTML('beforeend',
-    '<div class="ins" style="grid-column:1/-1;background:#FBF8F3;border-left-color:#C8A063">'+
-    '<b>本月四条动作</b><p>① 现场核对<b>口腔 0 成交</b>是未开单还是未归类；② 查<b>客单价 −16.6%</b>：正颌/颌面大项目成交结构是否被小项目替换；'+
-    '③ 复制<b>张林玲老客打法</b>（老客成交率 78.6%）；④ 首诊转化 34.48% 定 40% 目标，按人拆到周。</p></div>');
 })();
 
 /* ---------- 总榜 ---------- */
@@ -1069,12 +1025,12 @@ document.querySelectorAll('#stabs .tab').forEach(t=>{
 /* ---------- 原始数据 ---------- */
 (function(){
   const defs=[
-    {id:'c',title:'现场咨询师 · 整形口径（5 组 × 11 人 = 55 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.consultant},
-    {id:'hm',title:'现场咨询师 · 颌面整形（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['颌面整形']||[]},
-    {id:'zh',title:'现场咨询师 · 正颌整形（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正颌整形']||[]},
-    {id:'zj',title:'现场咨询师 · 正畸项目（整形口径）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正畸项目']||[]},
-    {id:'ch',title:'渠道分析（原始 65 行 · 备用口径）',head:['渠道','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.channel},
-    {id:'md',title:'媒介分析（原始 2551 行 · 含三级小计，勿直接整表加总）',head:['大类','媒介','项目','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.media},
+    {id:'c',title:'现场咨询师 · 整形口径（'+DATA.raw.consultant.length+' 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.consultant},
+    {id:'hm',title:'现场咨询师 · 颌面整形（'+DATA.raw.project['颌面整形'].length+' 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['颌面整形']||[]},
+    {id:'zh',title:'现场咨询师 · 正颌整形（'+DATA.raw.project['正颌整形'].length+' 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正颌整形']||[]},
+    {id:'zj',title:'现场咨询师 · 正畸项目（'+DATA.raw.project['正畸项目'].length+' 行）',head:['姓名','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.project['正畸项目']||[]},
+    {id:'ch',title:'渠道分析（原始 '+DATA.raw.channel.length+' 行 · 备用口径）',head:['渠道','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.channel},
+    {id:'md',title:'媒介分析（原始 '+DATA.raw.media.length+' 行 · 一级×二级×客群）',head:['大类','媒介','项目','客群','来院','成交','成交率','成交额','人均'],rows:DATA.raw.media},
   ];
   document.getElementById('raw_tables').innerHTML=defs.map((d,i)=>`
     <details ${i===0?'open':''}>
@@ -1106,15 +1062,16 @@ function exportCSV(id){
 (function(){
   const m1=DATA.media_l1.reduce((s,c)=>s+c.revenue,0);
   const m2=DATA.media_l2.reduce((s,c)=>s+c.revenue,0);
+  const wRev=(DATA.whole_total||{}).revenue||0;
+  const wVis=(DATA.whole_total||{}).visits||0;
+  const consW=DATA.consultants.reduce((a,c)=>a+((c.whole||{}).revenue||0),0);
   const rows=[
-    ['四大板块金额相加 = 科室合计',fmt(PROJ.reduce((a,p)=>a+DATA.consultants.reduce((s2,c)=>s2+c.projects[p].revenue,0),0)),fmt(D.revenue),true],
-    ['一级媒介 11 项相加 = 科室合计',fmt(m1),fmt(D.revenue),Math.abs(m1-D.revenue)<1],
-    ['二级媒介 73 项相加 = 科室合计',fmt(m2),fmt(D.revenue),Math.abs(m2-D.revenue)<1],
-    ['咨询师逐人相加 vs 整形合计（人数）',fmt(DATA.consultants.reduce((a,c)=>a+c.visits,0)),String(D.visits),false],
-    ['11 人全院业绩相加 = 全院合计（1 元四舍五入）',
-      fmt(DATA.consultants.reduce((a,c)=>a+((c.whole||{}).revenue||0),0)),
-      fmt((DATA.whole_total||{}).revenue||0), true],
-    ['现场 + 网电不可相加','—','—',true],
+    ['四大板块金额相加 = 科室合计',fmt(PROJ.reduce((a,p)=>a+DATA.consultants.reduce((s2,c)=>s2+c.projects[p].revenue,0),0)),fmt(D.revenue),Math.abs(PROJ.reduce((a,p)=>a+DATA.consultants.reduce((s2,c)=>s2+c.projects[p].revenue,0),0)-D.revenue)<1],
+    ['一级媒介 '+DATA.media_l1.length+' 项相加 = 全院业绩',fmt(m1),fmt(wRev),Math.abs(m1-wRev)<1],
+    ['二级媒介 '+DATA.media_l2.length+' 项相加 = 全院业绩',fmt(m2),fmt(wRev),Math.abs(m2-wRev)<1],
+    ['渠道 '+DATA.channel.length+' 项相加 = 全院业绩',fmt(DATA.channel.reduce((s,c)=>s+c.revenue,0)),fmt(wRev),Math.abs(DATA.channel.reduce((s,c)=>s+c.revenue,0)-wRev)<1],
+    ['咨询师 '+DATA.consultants.length+' 人全院业绩相加 = 全院合计',fmt(consW),fmt(wRev),Math.abs(consW-wRev)<1],
+    ['现场 + 网电不可相加（同一客户两条线各记一次）','—','—',true],
   ];
   document.querySelector('#tbl_check tbody').innerHTML=rows.map(([a,b,c,ok])=>`<tr>
     <td>${a}</td><td class="num">${b}</td><td class="num">${c}</td>
