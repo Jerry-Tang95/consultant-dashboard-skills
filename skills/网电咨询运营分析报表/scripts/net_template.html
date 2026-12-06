@@ -462,9 +462,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     '②客群 ③矩阵 ⑤项目 与原始表为<b>整形口径</b>；①总榜 ④画像 ⑥对照 ⑦人效 为<b>全院口径</b>。网电与现场不可相加。';
 
   /* 归因 */
-  const ev=(cur.visits-prev.visits)*(prev.rate/100)*prev.avg;
-  const er=cur.visits*((cur.rate-prev.rate)/100)*prev.avg;
-  const ea=cur.visits*(cur.rate/100)*(cur.avg-prev.avg);
+  /* 三因子一律用精确比例（deals/visits、revenue/deals）：
+     若用四舍五入后的 rate / avg，三项之和不等于实际差额（实测差 700 多元）。 */
+  const r0=prev.deals/prev.visits, r1=cur.deals/cur.visits;
+  const a0=prev.revenue/prev.deals, a1=cur.revenue/cur.deals;
+  const ev=(cur.visits-prev.visits)*r0*a0;
+  const er=cur.visits*(r1-r0)*a0;
+  const ea=cur.visits*r1*(a1-a0);
   const diff=cur.revenue-prev.revenue;
 
   (function(){
@@ -613,7 +617,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
       '<span class="hl" style="color:#B4552D">'+pct(cur.revenue,prev.revenue).toFixed(1)+'%</span>。'+
       '每月少掉的 '+fmt(Math.abs(er))+' 元是转化掉的，不是客户少。</p></div>'+
     '<div class="ins"><b>成交率高、客单低</b><p>网电成交率 <span class="hl">'+cur.rate.toFixed(2)+
-      '%</span>，比现场 '+((DATA.shi_total||{}).rate||0.toFixed(2))+'% 高 <span class="hl">'+
+      '%</span>，比现场 '+((DATA.shi_total||{}).rate ?? 0).toFixed(2)+'% 高 <span class="hl">'+
       (cur.rate-(DATA.shi_total||{}).rate||0).toFixed(2)+'pt</span>；人均 '+fmt(cur.avg)+' 元 vs 现场 '+fmt((DATA.shi_total||{}).avg||0)+
       ' 元。网电先把人接住，但客单没拉起来。</p></div>'+
     '<div class="ins"><b>集中度风险</b><p>前 4 人 <span class="hl">'+(top4/WTR*100).toFixed(1)+
