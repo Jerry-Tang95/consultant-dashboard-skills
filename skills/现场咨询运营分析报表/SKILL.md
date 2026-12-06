@@ -151,6 +151,27 @@ python <skill>/scripts/build_month.py \
 
 截完自己看一眼前几行和底部合计，确认没被截断再发。用户核对时会拿截图上的数对正文，截图缺行比不给更难解释。
 
+## 一条命令出月度看板（HTTP，不依赖浏览器）
+
+`gd_crm_month.py` 只跑到科室表和全院表；看板要的「咨询师 / 项目 / 媒介 / 渠道」用 `field_month.py` 补齐，全部走 HTTP：
+
+```bash
+python field_month.py --ym 2026-12 --out D:\DSH\整形运营分析_2026-12   # 抓数+组装 dashboard_data.json
+python field_notes.py --out D:\DSH\整形运营分析_2026-12                # 风险清单/结论按当期数据生成
+python build_field_dashboard.py                                        # 注入模板出 HTML
+```
+
+数据源：`fieldConsultant.rpx`（全院×咨询师×客群）、`fieldConsultantLevel1.rpx?section=PLASTIC`、
+`fieldConsultantLevel2.rpx`（3 个项目）、`mediaSource.rpx`（一级×二级×客群）、`custChannel.rpx`、
+`oneSectionLevel1.rpx`（5 科室合计，用于科室贡献的同窗口环比）。
+
+**口径要点**
+
+- `mediaSource.rpx` 每行既有一级小计（二级列 `合计:`）又有二级明细，相加会翻倍 → 只收二级明细，一级由二级汇总。
+- 月度未过完时，上月必须取**同窗口**（如 11-01~11-05），否则「科室贡献」会拿全月比 5 天，出现 −76% 这种假跌。
+- 模板里的月份文案全部走占位符（`{{M_CN}}`、`{{PREV_M_CN}}`、`{{RANGE}}`、`{{RANGE_CN}}`、`{{TREND_TITLE}}`），换月份不用改模板。
+- 趋势图右轴按当期成交率自适应（`raMin-5 ~ raMax+5`），不再写死 50–65%。
+
 ## 已知的异常模式（出报表时顺手看）
 
 - **零成交科室**：口腔 9 月门诊 85 / 成交 0、10 月 102 / 0、11 月 92 / 0——**连续三个月有客流、零成交**。要么口径问题（走别的系统），要么真出问题，报给用户核实，不要下结论。
