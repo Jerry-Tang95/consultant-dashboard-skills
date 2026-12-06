@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三方营销质量看板</title>
+<style>
+:root{
+  --navy:#16324F; --navy2:#2A5478; --gold:#B8894A; --red:#A63D4E; --green:#2E7355;
+  --ink:#1E2C38; --muted:#6C7C8A; --bg:#F3F1ED; --card:#fff; --line:#E2DCD3;
+  --side:#14283C; --side2:#1D3A56;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:236px;background:var(--side);color:#C9D6E2;
+  display:flex;flex-direction:column;z-index:100}
+.brand{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.brand b{display:block;font-size:17px;color:#fff;letter-spacing:.5px}
+.brand span{display:block;font-size:12px;color:#8FA6BA;margin-top:5px}
+.nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav a{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#A9BDCE;text-decoration:none;
+  font-size:13.5px;border-left:3px solid transparent;transition:.15s}
+.nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav a.on{background:rgba(184,137,74,.15);border-left-color:var(--gold);color:#fff;font-weight:700}
+.nav .ic{width:16px;text-align:center;opacity:.85}
+.side-foot{padding:14px 20px;font-size:11px;color:#6E8296;line-height:1.7;border-top:1px solid rgba(255,255,255,.09)}
+
+/* ---------- 主区 ---------- */
+main{margin-left:236px;padding:0 0 80px}
+section{padding:34px 44px;border-bottom:1px solid var(--line);scroll-margin-top:0}
+section:nth-child(even){background:#FAF9F7}
+h2{font-size:24px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:12px}
+h2 .badge{font-size:11px;font-weight:700;color:#fff;background:var(--navy2);padding:3px 9px;border-radius:20px;letter-spacing:.5px}
+.lead{font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.7;max-width:1050px}
+.rule{width:52px;height:3px;background:var(--gold);margin:14px 0 22px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpi .k{font-size:12px;color:var(--muted);margin-bottom:8px}
+.kpi .v{font-size:29px;font-weight:800;color:var(--navy);line-height:1.1}
+.kpi .v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px}
+.kpi .s{font-size:11.5px;color:var(--muted);margin-top:7px}
+.kpi.hl{background:var(--navy);border-color:var(--navy)}
+.kpi.hl .k,.kpi.hl .s{color:#BFD0DF}
+.kpi.hl .v{color:#fff}
+
+/* 结论条 */
+.insights{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ins{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px}
+.ins b{display:block;font-size:13px;color:var(--navy);margin-bottom:6px}
+.ins p{font-size:12.5px;color:#4B5D6C;line-height:1.65}
+.ins .hl{color:var(--red);font-weight:700}
+
+/* 卡片/表 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{font-size:15px;color:var(--navy);margin-bottom:4px}
+.card .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11.5px;color:var(--muted);font-weight:700;background:#FBF9F6;position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+th:hover{color:var(--navy)}
+th.num,td.num{text-align:right}
+tbody tr:hover{background:#FBF6EE}
+tr.sel{background:#F4EBDD!important}
+.tag{display:inline-block;padding:1px 7px;border-radius:12px;font-size:10.5px;font-weight:700}
+.tag.g{background:#E1EFE8;color:var(--green)}
+.tag.r{background:#F7E4E7;color:var(--red)}
+.tag.n{background:#EDEFF2;color:#6C7C8A}
+.bar-cell{position:relative;min-width:120px}
+.bar-cell .bar{position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;background:#E7DFD2;border-radius:3px;z-index:0}
+.bar-cell span{position:relative;z-index:1;padding-left:6px}
+
+/* 矩阵 */
+.matrix{overflow-x:auto}
+.matrix table td.cell{text-align:right;cursor:pointer;position:relative;transition:.12s}
+.matrix table td.cell:hover{outline:2px solid var(--gold);outline-offset:-2px}
+.matrix table td.name{font-weight:700;color:var(--navy);cursor:pointer}
+.matrix table td.name:hover{color:var(--gold)}
+
+/* 画像 */
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{padding:7px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:12.5px;transition:.15s}
+.chip:hover{border-color:var(--navy2)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.person-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.person-head .nm{font-size:26px;font-weight:800;color:var(--navy)}
+.person-head .rk{font-size:12px;color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tab{padding:9px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--navy);border-bottom-color:var(--gold);font-weight:700}
+
+/* 原始数据 */
+details{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+summary{padding:13px 16px;cursor:pointer;font-weight:700;font-size:13px;color:var(--navy);background:#FBF9F6}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸ ";color:var(--gold)}
+details[open] summary:before{content:"▾ "}
+.rawwrap{max-height:420px;overflow:auto;border-top:1px solid var(--line)}
+.rawwrap table{font-size:12px}
+.rawwrap th{background:#F5F2EC}
+.toolbar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.toolbar input{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;font-family:inherit}
+.toolbar button{padding:7px 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:12px}
+.toolbar button:hover{border-color:var(--navy2);color:var(--navy)}
+
+.note{font-size:11.5px;color:var(--muted);line-height:1.75;margin-top:12px}
+.warn{background:#FCF6EC;border:1px solid #EBD9BC;border-radius:8px;padding:12px 14px;font-size:12.5px;color:#7A5B22;line-height:1.7}
+
+@media (max-width:1100px){
+  .sidebar{width:64px}
+  .brand b,.brand span,.nav a span:not(.ic),.side-foot{display:none}
+  .nav a{justify-content:center;padding:14px 0}
+  main{margin-left:64px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2,.grid3,.insights{grid-template-columns:1fr}
+  section{padding:24px 20px}
+}
+
+/* ---------- 总览：环比/科室/风险 ---------- */
+.kpi .mom{font-size:11.5px;margin-top:7px;font-weight:700;letter-spacing:.02em}
+.kpi.hl .mom{opacity:.9}
+.mom.good{color:#2E7D5B}.mom.bad{color:#B4552D}
+.kpi.hl .mom.good{color:#8FE0B8}.kpi.hl .mom.bad{color:#F2B49B}
+.drow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.drow:last-child{border-bottom:none}
+.drow .nm{width:56px;flex:none;font-weight:700;color:var(--navy)}
+.drow .bw{flex:1;height:16px;background:#F2EDE4;border-radius:3px;overflow:hidden}
+.drow .bw i{display:block;height:100%;background:linear-gradient(90deg,#C8A063,#E0C08A)}
+.drow .vv{width:86px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.drow .dl{width:74px;flex:none;text-align:right;font-size:11.5px;font-weight:700}
+.crow{display:grid;grid-template-columns:64px 1fr 78px 66px 46px;gap:8px;align-items:center;
+      padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.crow:last-child{border-bottom:none}
+.crow .g{font-weight:700;color:var(--navy)}
+.crow .track{height:14px;background:#F2EDE4;border-radius:3px;overflow:hidden}
+.crow .track i{display:block;height:100%;background:#C8A063}
+.crow .track i.dim{background:#C9B79A}
+.crow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.crow .d{text-align:right;font-size:11.5px;font-weight:700}
+.risk{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.65}
+.risk:last-child{border-bottom:none}
+.risk .lv{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;
+          display:flex;align-items:center;justify-content:center;margin-top:1px}
+.risk .lv.h{background:#B4552D}.risk .lv.m{background:#C8963F}.risk .lv.l{background:#8A8F7C}
+.risk b{color:var(--navy)}
+.risk .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:3px;background:#F2EDE4;
+           color:#6B6357;margin-left:6px;font-weight:700}
+
+
+/* ---------- 三方看板补充 ---------- */
+.kpis{grid-template-columns:repeat(6,1fr)}
+.daydet:empty{display:none}
+.chart{width:100%;height:auto;display:block}
+.chart .ax{font-size:10.5px;fill:#8A94A0}
+.chart .ax2{font-size:10px;fill:#A0896A}
+.chart .lbl{font-size:10.5px;fill:#1E2C38;font-weight:600}
+.chart .pk{font-size:11px;fill:#A63D4E;font-weight:700}
+.chart .val{font-size:11px;fill:#41525F;font-weight:600}
+.chart .bar{cursor:pointer}
+.bar:hover{opacity:1 !important}
+.daydet{margin-top:12px;font-size:12.5px;color:#41525F;background:#FAF7F1;border:1px solid var(--line);
+  border-radius:8px;padding:10px 14px;min-height:38px;line-height:1.7}
+.daydet b{color:var(--navy)}
+.concl{padding-left:22px;font-size:13px;line-height:1.95;color:#33424F}
+.concl li{margin-bottom:9px}
+.concl b{color:var(--navy)}
+
+/* 四象限卡 */
+.quad-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.qcard .qt{font-size:15px;font-weight:800;color:var(--navy)}
+.qcard .qt small{font-size:11px;font-weight:600;color:var(--muted);margin-left:6px}
+.qcard .qv{font-size:26px;font-weight:800;color:var(--navy);margin:6px 0 2px}
+.qcard .qv small{font-size:11px;color:var(--muted);font-weight:600}
+.qcard .qs{font-size:11.5px;color:var(--muted);line-height:1.6}
+
+/* 客群卡 */
+.coh-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px 17px}
+.ccard .ct{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.4px}
+.ccard .cv{font-size:27px;font-weight:800;color:var(--navy);margin:6px 0 3px}
+.ccard .cv small{font-size:12px;font-weight:600;color:var(--muted)}
+.ccard .cr{font-size:12.5px;color:#33424F}
+.ccard .cr b{color:var(--green);font-size:14px}
+.ccard .cs{font-size:11.5px;color:var(--muted);margin-top:5px}
+.ccard .cx{font-size:11px;color:#9AA5AF;margin-top:7px;line-height:1.5;border-top:1px dashed var(--line);padding-top:6px}
+
+/* 前后半段 */
+.half-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.hcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.hcard.acc{background:var(--navy);border-color:var(--navy)}
+.hcard .ht{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:9px}
+.hcard.acc .ht{color:#BFD0DF}
+.hcard .hl{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:#41525F}
+.hcard.acc .hl{color:#DCE6EF}
+.hcard .hl b{font-size:14px;color:var(--navy)}
+.hcard.acc .hl b{color:#fff}
+
+/* 诊断网格 */
+.diag-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* 工具条 */
+.toolbar{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.toolbar input[type=text],#mSearch{border:1px solid var(--line);background:#fff;border-radius:7px;
+  padding:8px 12px;font-size:13px;width:260px;color:var(--ink);outline:none}
+#mSearch:focus{border-color:var(--navy2)}
+.chk{font-size:12.5px;color:#41525F;display:flex;align-items:center;gap:5px;cursor:pointer}
+.cnt{font-size:12px;color:var(--muted);margin-left:auto}
+.btn{border:1px solid var(--navy2);background:#fff;color:var(--navy);border-radius:7px;
+  padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--navy);color:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:#fff;color:#41525F;border-radius:20px;
+  padding:6px 14px;font-size:12.5px;cursor:pointer;font-weight:600}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* 表格 */
+.tblwrap{max-height:600px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.tblwrap.inner{max-height:300px}
+.tblwrap table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+.tblwrap thead th{position:sticky;top:0;z-index:3;background:#F5F2EC;color:var(--navy);font-weight:700;
+  padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);cursor:pointer;
+  white-space:nowrap;font-size:12px;user-select:none}
+.tblwrap thead th:hover{background:#EDE8DF}
+.tblwrap th:first-child,.tblwrap td:first-child{text-align:left}
+.tblwrap tbody td{padding:8px 10px;border-bottom:1px solid #F1ECE3;text-align:right;
+  white-space:nowrap;color:#33424F;font-variant-numeric:tabular-nums}
+.tblwrap tbody tr:hover{background:#FBF7F0}
+.tblwrap tbody tr:last-child td{border-bottom:none}
+
+/* 横向条形 */
+.hb{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:12.5px}
+.hb .hn{width:110px;flex:none;color:#33424F;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .ht{flex:1;height:16px;background:#F1ECE3;border-radius:3px;overflow:hidden}
+.hb .ht i{display:block;height:100%;background:linear-gradient(90deg,#2A5478,#16324F);border-radius:3px}
+.hb .hv{width:170px;flex:none;text-align:right;color:var(--navy);font-weight:700;font-variant-numeric:tabular-nums}
+.hb .hv small{color:var(--muted);font-weight:600;font-size:11px}
+
+/* 状态色 */
+.rate{font-weight:700;font-variant-numeric:tabular-nums}
+.rate.hi{color:#1F6B4C}.rate.mid{color:#8A6A2E}.rate.lo{color:#A63D4E}
+.up{color:#1F6B4C;font-weight:700}.down{color:#A63D4E;font-weight:700}.mut{color:#9AA5AF}
+
+/* 口径表 */
+table.meta{width:100%;border-collapse:collapse;font-size:12.5px}
+table.meta th{text-align:left;width:130px;color:var(--navy);padding:8px 0;vertical-align:top;
+  border-bottom:1px solid #F1ECE3;font-weight:700}
+table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-height:1.7}
+.notes{padding-left:20px;font-size:12.5px;line-height:1.95;color:#41525F}
+.notes li{margin-bottom:7px}
+.notes b{color:var(--navy)}
+
+@media (max-width:1100px){
+  .quad-cards,.coh-cards{grid-template-columns:repeat(2,1fr)}
+  .half-cards{grid-template-columns:1fr}
+  .diag-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <b>三方营销质量看板</b>
+    <span id="brandSub">媒介 + 咨询师</span>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-foot">
+    数据源：CRM 三方营销区间报表<br>
+    70 个媒介 · 16 位咨询师 · 30 天
+  </div>
+</aside>
+
+<main>
+<!-- ① 总览 -->
+<section id="s1">
+  <h2>总览 <span class="badge">OVERVIEW</span></h2>
+  <div class="lead" id="lead1">三方营销的总体盘：录单是入口，来院是漏斗，成交是结果。</div>
+  <div class="rule"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-top:18px">
+    <h3>30 天逐日走势</h3>
+    <div class="sub">柱=当日业绩（负额日标红），线=当日成交人数（右轴）。点击任意柱子看当天明细。</div>
+    <div id="trendChart"></div>
+    <div id="dayDetail" class="daydet"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>四条结论（带数字）</h3>
+    <div class="sub">每条都能在下面板块里找到出处</div>
+    <ol class="concl" id="concl"></ol>
+  </div>
+</section>
+
+<!-- ② 四象限 -->
+<section id="s2">
+  <h2>媒介四象限 <span class="badge">QUALITY</span></h2>
+  <div class="lead">横轴=录单量，纵轴=成交金额，用中位数切成四块。<b>右上</b>是既带量又出钱的；<b>左上</b>录单少但单笔重；<b>右下</b>录单多却不出钱（要查质量）；<b>左下</b>两头都弱。点任意点看该媒介明细。</div>
+  <div class="rule"></div>
+  <div class="quad-cards" id="quadCards"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>录单 × 金额 分布</h3>
+    <div class="sub" id="quadSub"></div>
+    <div id="quadChart"></div>
+    <div id="quadPick" class="daydet"></div>
+  </div>
+</section>
+
+<!-- ③ 媒介榜单 -->
+<section id="s3">
+  <h2>媒介榜单 <span class="badge">70 个</span></h2>
+  <div class="lead">按成交金额排序。表头可点排序，右上角可搜。转化率 = 成交/建档，成交率 = 成交/来院——两个率别混。</div>
+  <div class="rule"></div>
+  <div class="toolbar">
+    <input id="mSearch" placeholder="搜媒介名，如 栋梁 / 美呗">
+    <label class="chk"><input type="checkbox" id="mZero"> 只看零成交</label>
+    <label class="chk"><input type="checkbox" id="mNeg"> 只看负额</label>
+    <span class="cnt" id="mCount"></span>
+  </div>
+  <div class="tblwrap"><table id="tblMedia"></table></div>
+</section>
+
+<!-- ④ 咨询师 -->
+<section id="s4">
+  <h2>咨询师 <span class="badge">16 人</span></h2>
+  <div class="lead">三方营销口径下每位网电咨询师的承接结果。人均 = 成交金额 / 成交人数，用来区分「单多」和「单大」。</div>
+  <div class="rule"></div>
+  <div class="card">
+    <h3>业绩分布</h3>
+    <div class="sub">条形=成交金额；右侧标注成交人数与成交率</div>
+    <div id="consChart"></div>
+  </div>
+  <div class="tblwrap" style="margin-top:16px"><table id="tblCons"></table></div>
+</section>
+
+<!-- ⑤ 客群 -->
+<section id="s5">
+  <h2>客群结构 <span class="badge">新客 / 老客</span></h2>
+  <div class="lead">新客拆成「首次」和「二次」：首次看拉新质量，二次看首诊后的二次开发；老客看存量维护。三个成交率分开看，别用一个总成交率概括。</div>
+  <div class="rule"></div>
+  <div class="coh-cards" id="cohCards"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>各客群漏斗</h3>
+    <div class="sub">来院 → 成交 → 金额；成交率标在柱上</div>
+    <div id="cohChart"></div>
+  </div>
+  <div class="tblwrap" style="margin-top:16px"><table id="tblCoh"></table></div>
+</section>
+
+<!-- ⑥ 趋势 -->
+<section id="s6">
+  <h2>30 天趋势 <span class="badge">逐日</span></h2>
+  <div class="lead">前后半段各 15 天对比：量（录单）基本持平，效（转化）略有提升，但最后 3 天移动平均在掉——收尾阶段要盯。</div>
+  <div class="rule"></div>
+  <div class="half-cards" id="halfCards"></div>
+  <div class="tblwrap" style="margin-top:16px"><table id="tblTrend"></table></div>
+</section>
+
+<!-- ⑦ 诊断 -->
+<section id="s7">
+  <h2>质量诊断 <span class="badge">异常 / 集中度</span></h2>
+  <div class="lead">异常不等于问题，先核实再定性。负额日是退款冲账，不是新增流失；零成交媒介要区分「刚上线的」和「一直在消耗录单不出单的」。</div>
+  <div class="rule"></div>
+  <div class="diag-grid">
+    <div class="card">
+      <h3>异常日（2σ + IQR 交叉）</h3>
+      <div class="sub" id="anomSub"></div>
+      <div class="tblwrap inner"><table id="tblAnom"></table></div>
+    </div>
+    <div class="card">
+      <h3>零成交媒介</h3>
+      <div class="sub" id="zeroSub"></div>
+      <div class="tblwrap inner"><table id="tblZero"></table></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>集中度（帕累托）</h3>
+    <div class="sub" id="paretoSub"></div>
+    <div id="paretoChart"></div>
+  </div>
+</section>
+
+<!-- ⑧ 原始数据 -->
+<section id="s8">
+  <h2>原始数据 <span class="badge">可核对</span></h2>
+  <div class="lead">三张表原样贴上，字段与 CRM 导出一致。每张表都能导出 CSV，拿去和报表对。</div>
+  <div class="rule"></div>
+  <div class="tabs" id="rawTabs"></div>
+  <div class="toolbar">
+    <button class="btn" id="btnCsv">导出当前表 CSV</button>
+    <span class="cnt" id="rawCount"></span>
+  </div>
+  <div class="tblwrap"><table id="tblRaw"></table></div>
+</section>
+
+<!-- ⑨ 口径 -->
+<section id="s9">
+  <h2>口径说明 <span class="badge">怎么算的</span></h2>
+  <div class="lead">所有数字都能回到这两份源文件，不引入外部数据。</div>
+  <div class="rule"></div>
+  <div class="card">
+    <table class="meta">
+      <tr><th>数据区间</th><td id="mtPeriod"></td></tr>
+      <tr><th>源文件（11 月）</th><td>三方营销_质量数据分析Pro_融合版.html → sanfang.json（window_totals / total_trend / src_total / emp_total）</td></tr>
+      <tr><th>源文件（10 月）</th><td>三方营销媒介分析报告_2026年10月.html（仅用于环比）</td></tr>
+      <tr><th>媒介维度</th><td>70 个媒介来源，按明细逐条加总，不用报表的「类型汇总行」</td></tr>
+      <tr><th>咨询师维度</th><td>16 人，公账单独成行</td></tr>
+      <tr><th>成交率</th><td>成交人数 / 来院总人数</td></tr>
+      <tr><th>转化率</th><td>成交人数 / 建档量（录单）</td></tr>
+      <tr><th>人均</th><td>成交总金额 / 成交总人数</td></tr>
+      <tr><th>客群</th><td>新客首次 + 新客二次 = 新客；新客 + 老客 ≥ 总人数（同一人跨客群重复计），属正常</td></tr>
+      <tr><th>象限切分</th><td>录单取 70 个媒介的中位数；金额取「有成交的媒介」的中位数（41 个零额不拉低阈值）</td></tr>
+      <tr><th>异常判定</th><td>日业绩 |Z|&gt;2 或超出 IQR 上下界；负额日单列（退款冲账）</td></tr>
+      <tr><th>环比</th><td>与 10 月同名媒介 / 同名咨询师对比；新增媒介无环比</td></tr>
+    </table>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>已知口径差异</h3>
+    <ul class="notes" id="notes"></ul>
+  </div>
+</section>
+</main>
+
+<script>
+const D = /*__DATA__*/;
+</script>
+<script>
+/* ================= 工具 ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const money = v => Math.round(v).toLocaleString('en-US');
+const wan = v => (Math.abs(v) >= 10000 ? (v / 10000).toFixed(1) + '万' : money(v));
+const pct = (v, d = 1) => (v == null ? '—' : v.toFixed(d) + '%');
+const delta = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
+const sum = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ================= 导航 ================= */
+const SECTIONS = [
+  ['s1', '总览'], ['s2', '媒介四象限'], ['s3', '媒介榜单'], ['s4', '咨询师'],
+  ['s5', '客群结构'], ['s6', '30 天趋势'], ['s7', '质量诊断'], ['s8', '原始数据'], ['s9', '口径说明']
+];
+$('#nav').innerHTML = SECTIONS.map(([id, t], i) =>
+  `<a href="#${id}" data-t="${id}"><span class="ic">${String(i + 1).padStart(2, '0')}</span>${t}</a>`).join('');
+const navLinks = [...document.querySelectorAll('#nav a')];
+new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.toggle('on', a.dataset.t === e.target.id));
+    }
+  });
+}, { rootMargin: '-45% 0px -50% 0px' }).observe && SECTIONS.forEach(([id]) => {
+  const el = document.getElementById(id);
+  if (el) new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) navLinks.forEach(a => a.classList.toggle('on', a.dataset.t === id));
+  }), { rootMargin: '-45% 0px -50% 0px' }).observe(el);
+});
+
+/* 月份标签 */
+const YM = (D.period || '').split(' ~ ')[0].slice(0, 7).replace('-', '年') + '月';
+$('#brandSub').textContent = YM + ' · 媒介 + 咨询师';
+document.title = '三方营销质量看板 · ' + YM;
+
+/* ================= ① 总览 ================= */
+const N = D.nov, O = D.oct;
+function kpi(k, v, s, mom, hl) {
+  const cls = mom == null ? '' : (mom >= 0 ? 'good' : 'bad');
+  const arrow = mom == null ? '' : (mom >= 0 ? '▲' : '▼');
+  return `<div class="kpi${hl ? ' hl' : ''}">
+    <div class="k">${k}</div><div class="v">${v}</div>
+    <div class="s">${s}</div>
+    ${mom == null ? '' : `<div class="mom ${cls}">${arrow} ${Math.abs(mom).toFixed(1)}% <span style="opacity:.65;font-weight:600">环比</span></div>`}
+  </div>`;
+}
+$('#kpis').innerHTML = [
+  kpi('录单（建档）', money(N.建档), `10 月 ${money(O.建档)}`, delta(N.建档, O.建档), true),
+  kpi('来院人数', money(N.来院), `10 月 ${money(O.来院)}`, delta(N.来院, O.来院)),
+  kpi('成交人数', money(N.成交), `10 月 ${money(O.成交)}`, delta(N.成交, O.成交)),
+  kpi('成交金额', '¥' + wan(N.金额), `10 月 ¥${wan(O.金额)}`, delta(N.金额, O.金额)),
+  kpi('成交率', pct(N.成交率), `成交/来院 · 10月 ${pct(O.成交率)}`, delta(N.成交率, O.成交率)),
+  kpi('人均', '¥' + money(N.人均), `成交金额/成交人数`, delta(N.人均, O.人均))
+].join('');
+
+/* 结论 */
+const media = D.media, cons = D.cons;
+const totalAmt = sum(media, '成交总金额');
+const sortedByAmt = [...media].sort((a, b) => b.成交总金额 - a.成交总金额);
+let cum = 0, p80 = 0;
+for (const m of sortedByAmt) { cum += m.成交总金额; if (cum >= totalAmt * 0.8) { p80 += 1; break; } p80 += 1; }
+const zeroDeal = media.filter(m => m.建档量 > 0 && m.成交_总人数 <= 0);
+const zeroJd = sum(zeroDeal, '建档量');
+const neg = media.filter(m => m.成交总金额 < 0);
+const top3jd = sum(sortedByAmt.slice(0, 3), '建档量');
+const top80 = sortedByAmt.slice(0, p80), share80 = sum(top80, '成交总金额') / totalAmt * 100;
+$('#lead1').innerHTML = `三方营销的总体盘：录单是入口，来院是漏斗，成交是结果。${p80} 个媒介（${pct(p80 / media.length * 100, 0)}）贡献了 ${pct(share80)} 的业绩，${zeroDeal.length} 个媒介有录单零成交——这组数据的特点是<b>量在海量录单，钱集中在少数媒介</b>。`;
+$('#concl').innerHTML = [
+  `<b>转化是瓶颈，不在流量。</b>录单 ${money(N.建档)} 条、来院 ${money(N.来院)} 人，成交 ${N.成交} 人——转化率 ${pct(N.转化率)}，即 100 条录单换不到 2 单；来院后成交率 ${pct(N.成交率)}，说明大部分人停在「来了但不买」。`,
+  `<b>钱集中在少数媒介。</b>${p80} 个媒介（占 ${pct(p80 / media.length * 100, 0)}）贡献 ${pct(share80)} 业绩；前 3 名（${sortedByAmt.slice(0, 3).map(m => m.name).join(' / ')}）拿走 ${pct(sum(sortedByAmt.slice(0, 3), '成交总金额') / totalAmt * 100)} 的金额，却只承接了 ${pct(top3jd / N.建档 * 100)} 的录单。`,
+  `<b>零成交媒介在消耗录单。</b>${zeroDeal.length} 个媒介有录单无成交，合计 ${money(zeroJd)} 条录单（占 ${pct(zeroJd / N.建档 * 100)}），其中 ${zeroDeal.filter(m => m.建档量 >= 50).length} 个录单量超过 50 条——这些是要么停投、要么查线索质量的。`,
+  `<b>成交率环比在降、客单在升。</b>成交率 ${pct(O.成交率)} → ${pct(N.成交率)}（${(N.成交率 - O.成交率).toFixed(1)}pt），人均 ¥${money(O.人均)} → ¥${money(N.人均)}；成交人数没增，金额微增，靠的是单笔变大。`
+].map(t => `<li>${t}</li>`).join('');
+
+/* 趋势图 */
+const T = D.trend;
+function trendSVG() {
+  const W = 1120, H = 300, L = 58, R = 46, TP = 26, B = 42;
+  const pw = W - L - R, ph = H - TP - B;
+  const maxAmt = Math.max(...T.map(d => d.成交总金额), 1);
+  const maxDeal = Math.max(...T.map(d => d.成交_总人数), 1);
+  const bw = pw / T.length, bar = bw * 0.6;
+  const yA = v => TP + ph - (v / maxAmt) * ph;
+  const yD = v => TP + ph - (v / maxDeal) * ph;
+  let g = `<svg viewBox="0 0 ${W} ${H}" class="chart" id="svgTrend">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = TP + ph * i / 4, v = maxAmt * (1 - i / 4);
+    g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#EDE8DF"/>`;
+    g += `<text x="${L - 8}" y="${y + 4}" text-anchor="end" class="ax">${wan(v)}</text>`;
+  }
+  T.forEach((d, i) => {
+    const x = L + bw * i + (bw - bar) / 2, h = Math.max(1, ph - (yA(d.成交总金额) - TP));
+    const neg = d.成交总金额 < 0;
+    g += `<rect class="bar" data-i="${i}" x="${x}" y="${neg ? yA(0) : yA(d.成交总金额)}" width="${bar}" height="${Math.abs(h)}"
+      fill="${neg ? '#A63D4E' : '#2A5478'}" opacity=".88" rx="1.5"><title>${d.date}｜业绩 ¥${money(d.成交总金额)}｜成交 ${d.成交_总人数}</title></rect>`;
+  });
+  let path = '';
+  T.forEach((d, i) => {
+    const x = L + bw * i + bw / 2, y = yD(d.成交_总人数);
+    path += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  });
+  g += `<path d="${path}" fill="none" stroke="#B8894A" stroke-width="2"/>`;
+  T.forEach((d, i) => {
+    const x = L + bw * i + bw / 2, y = yD(d.成交_总人数);
+    g += `<circle cx="${x}" cy="${y}" r="2.8" fill="#fff" stroke="#B8894A" stroke-width="2"/>`;
+    if (i % 5 === 4 || i === 0) g += `<text x="${x}" y="${H - 14}" text-anchor="middle" class="ax">${d.date.slice(5)}</text>`;
+  });
+  const pk = T.reduce((a, b, i) => b.成交总金额 > T[a].成交总金额 ? i : a, 0);
+  g += `<text x="${L + bw * pk + bw / 2}" y="${yA(T[pk].成交总金额) - 10}" text-anchor="middle" class="pk">峰值 ${T[pk].date.slice(5)} · ¥${wan(T[pk].成交总金额)}</text>`;
+  g += `<line x1="${W - R + 6}" y1="${TP}" x2="${W - R + 6}" y2="${TP + ph}" stroke="#E7DFD3"/>`;
+  for (let i = 0; i <= 4; i++) {
+    const y = TP + ph * i / 4;
+    g += `<text x="${W - R + 10}" y="${y + 4}" class="ax2">${(maxDeal * (1 - i / 4)).toFixed(0)}</text>`;
+  }
+  g += `<text x="${L}" y="14" class="ax">柱=业绩（元）　线=成交人数（右轴）</text>`;
+  return g + '</svg>';
+}
+$('#trendChart').innerHTML = trendSVG();
+$('#trendChart').addEventListener('click', e => {
+  const r = e.target.closest('.bar'); if (!r) return;
+  const d = T[+r.dataset.i];
+  $('#dayDetail').innerHTML = `<b>${d.date}</b>　录单 ${money(d.建档量)}　来院 ${money(d.来院_总人数)}　成交 ${d.成交_总人数}（新客 ${d.成交_新客} / 老客 ${d.成交_老客}）　业绩 ¥${money(d.成交总金额)}　成交率 ${pct(d.来院_总人数 ? d.成交_总人数 / d.来院_总人数 * 100 : 0)}`;
+});
+
+/* ================= ② 四象限 ================= */
+const medJd = [...media].map(m => m.建档量).sort((a, b) => a - b);
+const medAmt = media.filter(m => m.成交总金额 > 0).map(m => m.成交总金额).sort((a, b) => a - b);
+const mid = a => a[Math.floor(a.length / 2)];
+const MJ = mid(medJd), MA = mid(medAmt);   // 金额中位数只取有成交的媒介，避免 41 个 0 把阈值压到 0
+const quadOf = m => (m.建档量 >= MJ ? (m.成交总金额 >= MA ? 'core' : 'volume') : (m.成交总金额 >= MA ? 'boutique' : 'watch'));
+const QDEF = {
+  core: ['核心', '录单多 · 出钱多', '#2E7355'], boutique: ['精选', '录单少 · 单笔重', '#B8894A'],
+  volume: ['走量', '录单多 · 不出钱', '#A63D4E'], watch: ['观察', '两头都弱', '#6C7C8A']
+};
+const qstat = { core: [], boutique: [], volume: [], watch: [] };
+media.forEach(m => qstat[quadOf(m)].push(m));
+$('#quadCards').innerHTML = Object.entries(QDEF).map(([k, [t, s, c]]) => {
+  const arr = qstat[k], amt = sum(arr, '成交总金额'), jd = sum(arr, '建档量');
+  return `<div class="qcard" style="border-top:3px solid ${c}">
+    <div class="qt">${t} <small>${s}</small></div>
+    <div class="qv">${arr.length} <small>个媒介</small></div>
+    <div class="qs">录单 ${money(jd)}（${pct(jd / N.建档 * 100)}）· 业绩 ¥${wan(amt)}（${pct(totalAmt ? amt / totalAmt * 100 : 0)}）</div>
+  </div>`;
+}).join('');
+$('#quadSub').innerHTML = `中位数切分：录单 ≥ ${money(MJ)} 条（全体中位数）、金额 ≥ ¥${money(MA)}（仅取有成交的 ${media.filter(m => m.成交总金额 > 0).length} 个媒介）。点看明细。`;
+function quadSVG() {
+  const W = 1120, H = 430, L = 64, R = 26, TP = 24, B = 44;
+  const pw = W - L - R, ph = H - TP - B;
+  const xmax = Math.max(...media.map(m => m.建档量)) * 1.05;
+  const amts = media.map(m => m.成交总金额);
+  const ymin = Math.min(0, ...amts), ymax = Math.max(...amts) * 1.08;
+  const X = v => L + Math.sqrt(v / xmax) * pw;          // sqrt：头部媒介不把点挤到左边
+  const Y = v => TP + ph - ((v - ymin) / (ymax - ymin)) * ph;
+  let g = `<svg viewBox="0 0 ${W} ${H}" class="chart" id="svgQuad">`;
+  g += `<rect x="${L}" y="${TP}" width="${pw}" height="${ph}" fill="#FCFAF6"/>`;
+  g += `<line x1="${X(MJ)}" y1="${TP}" x2="${X(MJ)}" y2="${TP + ph}" stroke="#C9BFAE" stroke-dasharray="4 4"/>`;
+  g += `<line x1="${L}" y1="${Y(MA)}" x2="${W - R}" y2="${Y(MA)}" stroke="#C9BFAE" stroke-dasharray="4 4"/>`;
+  g += `<line x1="${L}" y1="${Y(0)}" x2="${W - R}" y2="${Y(0)}" stroke="#A63D4E" stroke-width="1" opacity=".5"/>`;
+  [0, .25, .5, .75, 1].forEach(f => {
+    const v = xmax * f * f, x = L + pw * f;
+    g += `<text x="${x}" y="${H - 18}" text-anchor="middle" class="ax">${money(v)}</text>`;
+  });
+  [0, .25, .5, .75, 1].forEach(f => {
+    const v = ymin + (ymax - ymin) * f, y = TP + ph - ph * f;
+    g += `<text x="${L - 8}" y="${y + 4}" text-anchor="end" class="ax">${wan(v)}</text>`;
+  });
+  g += `<text x="${L + pw / 2}" y="${H - 2}" text-anchor="middle" class="ax">录单量（建档）</text>`;
+  media.forEach((m, i) => {
+    const q = quadOf(m), c = QDEF[q][2];
+    const r = 4 + Math.min(8, Math.sqrt(Math.max(0, m.成交_总人数)) * 1.6);
+    g += `<circle class="pt" data-i="${i}" cx="${X(m.建档量)}" cy="${Y(m.成交总金额)}" r="${r}" fill="${c}" opacity=".62" stroke="#fff" stroke-width="1">
+      <title>${m.name}｜录单 ${money(m.建档量)}｜来院 ${m.来院_总人数}｜成交 ${m.成交_总人数}｜¥${money(m.成交总金额)}</title></circle>`;
+  });
+  const named = [...media].sort((a, b) => b.成交总金额 - a.成交总金额).slice(0, 10);
+  named.forEach(m => {
+    const x = X(m.建档量), y = Y(m.成交总金额);
+    const anchor = x > W - 200 ? 'end' : 'start';
+    g += `<text x="${x + (anchor === 'end' ? -8 : 8)}" y="${y - 8}" text-anchor="${anchor}" class="lbl">${esc(m.name)}</text>`;
+  });
+  g += `<text x="${L + 8}" y="${TP + 16}" class="ax" fill="${QDEF.boutique[2]}">精选</text>`;
+  g += `<text x="${W - R - 8}" y="${TP + 16}" text-anchor="end" class="ax" fill="${QDEF.core[2]}">核心</text>`;
+  g += `<text x="${L + 8}" y="${TP + ph - 8}" class="ax" fill="${QDEF.watch[2]}">观察</text>`;
+  g += `<text x="${W - R - 8}" y="${TP + ph - 8}" text-anchor="end" class="ax" fill="${QDEF.volume[2]}">走量</text>`;
+  return g + '</svg>';
+}
+$('#quadChart').innerHTML = quadSVG();
+$('#quadChart').addEventListener('click', e => {
+  const p = e.target.closest('.pt'); if (!p) return;
+  const m = media[+p.dataset.i], pm = D.prev_media[m.name];
+  $('#quadPick').innerHTML = `<b>${esc(m.name)}</b>　【${QDEF[quadOf(m)][0]}】
+    录单 ${money(m.建档量)}　来院 ${m.来院_总人数}　成交 ${m.成交_总人数}　成交率 ${pct(m.成交率)}
+    业绩 ¥${money(m.成交总金额)}　人均 ¥${money(m.人均)}
+    ${pm ? `　｜10月 ¥${money(pm.金额)}（${delta(m.成交总金额, pm.金额) >= 0 ? '+' : ''}${delta(m.成交总金额, pm.金额).toFixed(1)}%）` : '　｜10月无此媒介'}`;
+});
+
+/* ================= 表格工具 ================= */
+function table(el, cols, rows, opt = {}) {
+  const st = opt.sort || { k: cols[0].k, d: -1 };
+  const draw = () => {
+    const data = [...rows].sort((a, b) => {
+      const va = a[st.k], vb = b[st.k];
+      const r = typeof va === 'string' ? String(va).localeCompare(String(vb), 'zh') : (va || 0) - (vb || 0);
+      return r * st.d;
+    });
+    el.innerHTML = `<thead><tr>${cols.map(c =>
+      `<th data-k="${c.k}" style="${c.w ? 'min-width:' + c.w + 'px' : ''}">${c.t}${st.k === c.k ? (st.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${data.map(r => `<tr data-key="${esc(r.name || r.date || '')}">${cols.map(c =>
+        `<td class="${c.cls || ''}">${c.f ? c.f(r[c.k], r) : (r[c.k] == null ? '—' : r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    el.querySelectorAll('th').forEach(th => th.onclick = () => {
+      const k = th.dataset.k;
+      if (st.k === k) st.d *= -1; else { st.k = k; st.d = -1; }
+      draw();
+    });
+  };
+  draw();
+  return { redraw: draw };
+}
+const rateCell = (v, hi = 60, mid = 30) => {
+  const c = v >= hi ? 'hi' : v >= mid ? 'mid' : 'lo';
+  return `<span class="rate ${c}">${pct(v)}</span>`;
+};
+const rArrive = v => rateCell(v, 15, 5);   // 来院率天然低
+const rConv = v => rateCell(v, 3, 1);      // 转化率（成交/建档）
+const momCell = (cur, prev) => {
+  if (prev == null) return '<span class="mut">新增</span>';
+  if (prev <= 0) return '<span class="mut">—</span>';        // 上月为 0 或负额，环比无意义
+  if (prev < 5000) return '<span class="mut">基数小</span>';
+  const d = delta(cur, prev);
+  if (d == null) return '<span class="mut">新增</span>';
+  return `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d.toFixed(0)}%</span>`;
+};
+
+/* ================= ③ 媒介榜单 ================= */
+const MCOLS = [
+  { k: 'name', t: '媒介', w: 130, f: v => esc(v) },
+  { k: '建档量', t: '录单', f: v => money(v) },
+  { k: '预约量', t: '预约', f: v => money(v) },
+  { k: '来院_总人数', t: '来院', f: v => money(v) },
+  { k: '来院率', t: '来院率', f: rArrive },
+  { k: '成交_总人数', t: '成交', f: v => `<b>${v}</b>` },
+  { k: '成交率', t: '成交率', f: rateCell },
+  { k: '转化率', t: '转化率', f: rConv },
+  { k: '成交总金额', t: '成交金额', f: v => money(v) },
+  { k: '人均', t: '人均', f: v => money(v) },
+  { k: 'prev', t: '10月金额', f: (v, r) => { const p = D.prev_media[r.name]; return p ? money(p.金额) : '—'; } },
+  { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_media[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
+];
+let mRows = media.slice();
+const mTbl = table($('#tblMedia'), MCOLS, mRows);
+function mFilter() {
+  const q = $('#mSearch').value.trim();
+  const z = $('#mZero').checked, ng = $('#mNeg').checked;
+  mRows = media.filter(m => (!q || m.name.includes(q)) &&
+    (!z || (m.建档量 > 0 && m.成交_总人数 <= 0)) && (!ng || m.成交总金额 < 0));
+  table($('#tblMedia'), MCOLS, mRows);
+  $('#mCount').textContent = `${mRows.length} / ${media.length} 个媒介`;
+}
+$('#mSearch').oninput = mFilter; $('#mZero').onchange = mFilter; $('#mNeg').onchange = mFilter;
+mFilter();
+
+/* ================= ④ 咨询师 ================= */
+const cMax = Math.max(...cons.map(c => c.成交总金额));
+$('#consChart').innerHTML = cons.map((c, i) => {
+  const w = Math.max(1, c.成交总金额 / cMax * 100);
+  return `<div class="hb"><span class="hn">${esc(c.name)}</span>
+    <span class="ht"><i style="width:${w}%"></i></span>
+    <span class="hv">${money(c.成交总金额)} <small>${c.成交_总人数} 单 · ${pct(c.成交率)}</small></span></div>`;
+}).join('');
+table($('#tblCons'), [
+  { k: 'name', t: '咨询师', w: 130, f: v => esc(v) },
+  { k: '来院_总人数', t: '来院', f: v => money(v) },
+  { k: '成交_新客', t: '新客成交', f: v => v },
+  { k: '成交_老客', t: '老客成交', f: v => v },
+  { k: '成交_总人数', t: '成交', f: v => `<b>${v}</b>` },
+  { k: '成交率', t: '成交率', f: rateCell },
+  { k: '成交总金额', t: '成交金额', f: v => money(v) },
+  { k: '人均', t: '人均', f: v => money(v) },
+  { k: 'prev', t: '10月金额', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? money(p.金额) : '—'; } },
+  { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
+], cons);
+
+/* ================= ⑤ 客群 ================= */
+const C = D.cohort;
+const COH = [
+  ['新客首次', '来院_新客首次', '成交_新客首次', '金额_新客首次', '初诊新客，看拉新质量'],
+  ['新客二次', '来院_新客二次', '成交_新客二次', '金额_新客二次', '首诊未成交后再来，看二次开发'],
+  ['老客', '来院_老客', '成交_老客', '金额_老客', '存量复购与维护']
+];
+$('#cohCards').innerHTML = COH.map(([t, lk, dk, ak, s]) => {
+  const lv = C[lk], dt = C[dk], am = C[ak], r = lv ? dt / lv * 100 : 0;
+  return `<div class="ccard"><div class="ct">${t}</div>
+    <div class="cv">${lv} <small>人</small></div>
+    <div class="cr">成交 ${dt} 人 · <b>${pct(r)}</b></div>
+    <div class="cs">金额 ¥${wan(am)} · 人均 ¥${money(dt ? am / dt : 0)}</div>
+    <div class="cx">${s}</div></div>`;
+}).join('') + `<div class="ccard"><div class="ct">新客合计</div>
+    <div class="cv">${C['来院_新客']} <small>人</small></div>
+    <div class="cr">成交 ${C['成交_新客']} 人 · <b>${pct(C['来院_新客'] ? C['成交_新客'] / C['来院_新客'] * 100 : 0)}</b></div>
+    <div class="cs">金额 ¥${wan(C['金额_新客'])} · 人均 ¥${money(C['成交_新客'] ? C['金额_新客'] / C['成交_新客'] : 0)}</div>
+    <div class="cx">首次 + 二次</div></div>`;
+
+function cohSVG() {
+  const W = 1120, H = 200, L = 96, R = 210, TP = 22, B = 14;
+  const pw = W - L - R, ph = H - TP - B, bh = ph / 3;
+  const maxV = Math.max(...COH.map(([, lk]) => C[lk]), 1);
+  let g = `<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  COH.forEach(([t, lk, dk], i) => {
+    const y = TP + i * bh + bh * .18, h = bh * .44;
+    const wL = C[lk] / maxV * pw, wD = C[dk] / maxV * pw;
+    const r = C[lk] ? C[dk] / C[lk] * 100 : 0;
+    g += `<text x="${L - 10}" y="${y + h * .78}" text-anchor="end" class="ax">${t}</text>`;
+    g += `<rect x="${L}" y="${y}" width="${wL}" height="${h}" fill="#D8CFC0" rx="2"><title>${t} 来院 ${C[lk]}</title></rect>`;
+    g += `<rect x="${L}" y="${y}" width="${wD}" height="${h}" fill="#2A5478" rx="2"><title>${t} 成交 ${C[dk]}</title></rect>`;
+    g += `<text x="${L + Math.max(wL, wD) + 10}" y="${y + h * .78}" class="val">${C[lk]} 人 → 成交 ${C[dk]}（${pct(r)}）</text>`;
+  });
+  g += `<text x="${L}" y="12" class="ax">浅色=来院　深色=成交</text>`;
+  return g + '</svg>';
+}
+$('#cohChart').innerHTML = cohSVG();
+table($('#tblCoh'), [
+  { k: 'n', t: '客群', w: 110, f: v => v },
+  { k: 'lv', t: '来院', f: v => money(v) },
+  { k: 'dt', t: '成交', f: v => `<b>${v}</b>` },
+  { k: 'r', t: '成交率', f: v => rateCell(v, 60, 30) },
+  { k: 'am', t: '成交金额', f: v => money(v) },
+  { k: 'av', t: '人均', f: v => money(v) },
+  { k: 'share', t: '金额占比', f: v => pct(v) }
+], COH.map(([t, lk, dk, ak]) => ({
+  name: t, n: t, lv: C[lk], dt: C[dk], r: C[lk] ? C[dk] / C[lk] * 100 : 0,
+  am: C[ak], av: C[dk] ? C[ak] / C[dk] : 0, share: C[ak] / (C['金额_新客'] + C['金额_老客']) * 100
+})));
+
+/* ================= ⑥ 趋势 ================= */
+const H1 = T.slice(0, 15), H2 = T.slice(15);
+function half(a) {
+  const lv = sum(a, '来院_总人数'), dt = sum(a, '成交_总人数'), am = sum(a, '成交总金额');
+  return { 成交: dt, 金额: am, 转化率: sum(a, '建档量') ? dt / sum(a, '建档量') * 100 : 0, 来院: lv };
+}
+const p1 = half(H1), p2 = half(H2);
+$('#halfCards').innerHTML = [
+  ['前 15 天（11/01-11/15）', p1], ['后 15 天（11/16-11/30）', p2]
+].map(([t, p]) => `<div class="hcard"><div class="ht">${t}</div>
+  <div class="hl"><span>成交</span><b>${p.成交} 人</b></div>
+  <div class="hl"><span>业绩</span><b>¥${wan(p.金额)}</b></div>
+  <div class="hl"><span>转化率</span><b>${pct(p.转化率, 2)}</b></div></div>`).join('') +
+  `<div class="hcard acc"><div class="ht">后半 vs 前半</div>
+  <div class="hl"><span>成交</span><b>${p2.成交 - p1.成交 >= 0 ? '+' : ''}${p2.成交 - p1.成交} 人</b></div>
+  <div class="hl"><span>业绩</span><b>${p2.金额 - p1.金额 >= 0 ? '+' : ''}${wan(p2.金额 - p1.金额)}</b></div>
+  <div class="hl"><span>转化率</span><b>${(p2.转化率 - p1.转化率).toFixed(2)}pt</b></div></div>`;
+
+const ma3 = T.map((d, i) => {
+  const w = T.slice(Math.max(0, i - 2), i + 1);
+  return sum(w, '成交_总人数') / w.length;
+});
+table($('#tblTrend'), [
+  { k: 'date', t: '日期', w: 100, f: v => v },
+  { k: '建档量', t: '录单', f: v => money(v) },
+  { k: '来院_总人数', t: '来院', f: v => money(v) },
+  { k: '成交_总人数', t: '成交', f: v => `<b>${v}</b>` },
+  { k: 'r', t: '成交率', f: v => rateCell(v, 60, 30) },
+  { k: 'ma', t: '成交MA3', f: v => v.toFixed(1) },
+  { k: '成交_新客', t: '新客', f: v => v },
+  { k: '成交_老客', t: '老客', f: v => v },
+  { k: '成交总金额', t: '业绩', f: v => `<span class="${v < 0 ? 'down' : ''}">${money(v)}</span>` }
+], T.map((d, i) => ({ ...d, r: d.来院_总人数 ? d.成交_总人数 / d.来院_总人数 * 100 : 0, ma: ma3[i] })), { sort: { k: 'date', d: 1 } });
+
+/* ================= ⑦ 诊断 ================= */
+const amts = T.map(d => d.成交总金额);
+const mean = amts.reduce((a, b) => a + b, 0) / amts.length;
+const sd = Math.sqrt(amts.reduce((a, b) => a + (b - mean) ** 2, 0) / amts.length);
+const q = [...amts].sort((a, b) => a - b);
+const q1 = q[Math.floor(q.length * .25)], q3 = q[Math.floor(q.length * .75)], iqr = q3 - q1;
+const lo2 = mean - 2 * sd, hi2 = mean + 2 * sd, loI = q1 - 1.5 * iqr, hiI = q3 + 1.5 * iqr;
+$('#anomSub').innerHTML = `均值 ¥${money(mean)}，2σ 区间 [${money(lo2)}, ${money(hi2)}]；IQR 区间 [${money(loI)}, ${money(hiI)}]`;
+const anom = T.filter(d => d.成交总金额 < lo2 || d.成交总金额 > hi2 || d.成交总金额 < loI || d.成交总金额 > hiI || d.成交总金额 < 0)
+  .map(d => ({
+    date: d.date, 金额: d.成交总金额, 成交: d.成交_总人数,
+    z: (d.成交总金额 - mean) / sd,
+    why: d.成交总金额 < 0 ? '负额（退款冲账）' : (d.成交总金额 > hi2 ? '正向尖峰' : '低于下界')
+  }));
+table($('#tblAnom'), [
+  { k: 'date', t: '日期', w: 96 },
+  { k: '金额', t: '业绩', f: v => `<span class="${v < 0 ? 'down' : ''}">${money(v)}</span>` },
+  { k: '成交', t: '成交' },
+  { k: 'z', t: 'Z', f: v => v.toFixed(2) },
+  { k: 'why', t: '判定' }
+], anom);
+$('#zeroSub').innerHTML = `${zeroDeal.length} 个媒介有录单无成交，合计 ${money(zeroJd)} 条录单（占 ${pct(zeroJd / N.建档 * 100)}）`;
+table($('#tblZero'), [
+  { k: 'name', t: '媒介', w: 120, f: v => esc(v) },
+  { k: '建档量', t: '录单', f: v => money(v) },
+  { k: '来院_总人数', t: '来院' },
+  { k: '成交总金额', t: '业绩', f: v => money(v) }
+], zeroDeal.sort((a, b) => b.建档量 - a.建档量));
+
+function paretoSVG() {
+  const W = 1120, H = 330, L = 58, R = 48, TP = 22, B = 86;
+  const pw = W - L - R, ph = H - TP - B;
+  const top = sortedByAmt.slice(0, 16);
+  const maxA = Math.max(...top.map(m => m.成交总金额), 1);
+  const bw = pw / top.length;
+  let c = 0, g = `<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = TP + ph * i / 4;
+    g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#EDE8DF"/>`;
+    g += `<text x="${L - 8}" y="${y + 4}" text-anchor="end" class="ax">${wan(maxA * (1 - i / 4))}</text>`;
+  }
+  top.forEach((m, i) => {
+    const h = Math.max(1, m.成交总金额 / maxA * ph), x = L + bw * i + bw * .18;
+    g += `<rect x="${x}" y="${TP + ph - h}" width="${bw * .64}" height="${h}" fill="#2A5478" opacity=".85" rx="2"><title>${m.name} ¥${money(m.成交总金额)}</title></rect>`;
+    g += `<text x="${x + bw * .32}" y="${H - 60}" text-anchor="end" class="ax" transform="rotate(-40 ${x + bw * .32} ${H - 60})">${esc(m.name.slice(0, 9))}</text>`;
+  });
+  let path = '';
+  top.forEach((m, i) => {
+    c += m.成交总金额;
+    const x = L + bw * i + bw * .5, y = TP + ph - (c / totalAmt) * ph;
+    path += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  });
+  g += `<path d="${path}" fill="none" stroke="#B8894A" stroke-width="2"/>`;
+  const y80 = TP + ph - .8 * ph;
+  g += `<line x1="${L}" y1="${y80}" x2="${W - R}" y2="${y80}" stroke="#A63D4E" stroke-dasharray="4 4" opacity=".7"/>`;
+  g += `<text x="${W - R - 4}" y="${y80 - 6}" text-anchor="end" class="ax" fill="#A63D4E">80% 累计线</text>`;
+  g += `<text x="${L}" y="12" class="ax">柱=业绩（前 16 名）　线=累计占比</text>`;
+  return g + '</svg>';
+}
+$('#paretoSub').innerHTML = `${p80} 个媒介达到 80% 业绩；前 16 名占 ${pct(sum(sortedByAmt.slice(0, 16), '成交总金额') / totalAmt * 100)}`;
+$('#paretoChart').innerHTML = paretoSVG();
+
+/* ================= ⑧ 原始数据 ================= */
+const RAW = {
+  '媒介（70）': {
+    cols: ['name', '建档量', '预约量', '来院_总人数', '成交_新客首次', '成交_新客二次', '成交_老客', '成交_总人数', '成交总金额', '人均'],
+    rows: media
+  },
+  '逐日（30）': {
+    cols: ['date', '建档量', '来院_总人数', '成交_新客', '成交_老客', '成交_总人数', '成交总金额'],
+    rows: D.trend
+  },
+  '咨询师（16）': {
+    cols: ['name', '来院_新客首次', '来院_新客二次', '来院_老客', '来院_总人数', '成交_新客', '成交_老客', '成交_总人数', '成交总金额', '人均'],
+    rows: cons
+  }
+};
+let rawKey = '媒介（70）';
+$('#rawTabs').innerHTML = Object.keys(RAW).map(k => `<button class="tab${k === rawKey ? ' on' : ''}" data-k="${k}">${k}</button>`).join('');
+const LBL = {
+  name: '名称', date: '日期', 建档量: '录单', 预约量: '预约', 来院_总人数: '来院合计',
+  来院_新客首次: '新客首次来院', 来院_新客二次: '新客二次来院', 来院_老客: '老客来院',
+  成交_新客首次: '新客首次成交', 成交_新客二次: '新客二次成交', 成交_新客: '新客成交',
+  成交_老客: '老客成交', 成交_总人数: '成交合计', 成交总金额: '成交金额', 人均: '人均金额'
+};
+function drawRaw() {
+  const r = RAW[rawKey];
+  const sort = rawKey.startsWith('逐日') ? { k: 'date', d: 1 }
+    : { k: r.cols.includes('成交总金额') ? '成交总金额' : r.cols[1], d: -1 };
+  table($('#tblRaw'), r.cols.map(k => ({
+    k, t: LBL[k] || k,
+    f: v => typeof v === 'number' ? (k.includes('金额') || k === '人均' ? money(v) : v) : esc(v)
+  })), r.rows, { sort });
+  $('#rawCount').textContent = `${r.rows.length} 行 × ${r.cols.length} 列`;
+}
+drawRaw();
+$('#rawTabs').onclick = e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  rawKey = b.dataset.k;
+  [...$('#rawTabs').children].forEach(x => x.classList.toggle('on', x === b));
+  drawRaw();
+};
+$('#btnCsv').onclick = () => {
+  const r = RAW[rawKey], head = r.cols.join(','), body = r.rows.map(x => r.cols.map(k => {
+    const v = x[k]; return typeof v === 'string' && v.includes(',') ? `"${v}"` : v ?? '';
+  }).join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + head + '\n' + body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = rawKey.replace(/[（）]/g, '_') + '.csv'; a.click();
+};
+
+/* ================= ⑨ 口径 ================= */
+$('#mtPeriod').textContent = D.period + '（30 天）';
+$('#notes').innerHTML = [
+  `逐日序列合计（${money(sum(T, '来院_总人数'))} 来院 / ${sum(T, '成交_总人数')} 成交）与 70 媒介加总（${N.来院} / ${N.成交}）不一致：报表口径的逐日序列按「区间内每天的在院人数」统计，媒介明细按「按人去重」统计，<b>本看板以媒介明细为准</b>，趋势图只反映方向。`,
+  `新客（首次+二次）来院 ${C['来院_新客']} + 老客 ${C['来院_老客']} = ${C['来院_新客'] + C['来院_老客']}，大于总人数 ${C['来院_总人数']}——同一人当月既算新客又算老客，跨客群重复，属正常。`,
+  `10 月数据仅用于环比，取自另一份报告（68 个媒介 / 14 位咨询师），<b>媒介数不同</b>，总数对比时注意。`,
+  `负额媒介（${neg.length} 个）为历史退费冲账，不是当月新增流失。`,
+  ` CPS/成本、投放花费不在本数据内，本看板只做「结果侧」质量分析，不评价性价比。`
+].map(t => `<li>${t}</li>`).join('');
+
+</script>
+</body>
+
+</html>

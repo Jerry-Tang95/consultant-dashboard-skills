@@ -1,15 +1,16 @@
 # 咨询师运营看板 · Agent Skills
 
-两个可直接复用的 Agent Skill，用来把院内 CRM 的月度报表变成**单文件、可交互、可下钻**的运营分析看板（左侧导航 + 10 个板块 + 原始数据可查）。
+三个可直接复用的 Agent Skill，用来把院内 CRM 的月度报表变成**单文件、可交互、可下钻**的运营分析看板（左侧导航 + 多板块 + 原始数据可查）。
 
-适用于医美／连锁医疗的**现场咨询师**与**网电咨询师**两条线的月度经营分析会。
+适用于医美／连锁医疗的**现场咨询师**、**网电咨询师**两条线，以及**三方营销渠道**的月度经营分析会。
 
 | Skill | 对象 | 核心口径 | 特色模块 |
 |---|---|---|---|
 | `现场咨询运营分析报表` | 现场咨询师 | 全院 + 整形双口径 | 客群结构、项目×人矩阵、来源分析（一级/二级媒介） |
 | `网电咨询运营分析报表` | 网电咨询师 | 全院 + 整形双口径 | 媒介 × 咨询师矩阵、二级来源下钻 |
+| `三方营销质量看板` | 三方渠道（媒介） | 录单→来院→成交→金额 | 媒介四象限、帕累托、异常诊断 |
 
-> 两条线覆盖同一批客户，**数字不可相加**，各自独立成表。
+> 现场与网电覆盖同一批客户，**数字不可相加**，各自独立成表；三方营销是渠道来源维度，与前两条线的统计口径不同，同样不能相加。
 
 ---
 
@@ -44,7 +45,7 @@ pip install openpyxl   # 可选：导出 Excel 用
 
 ## 三、安装
 
-把 `skills/` 下的两个目录复制进你的 Agent skills 目录（Hermes 默认 `~/.hermes/skills/productivity/`，Windows 为 `%LOCALAPPDATA%\hermes\skills\productivity\`）：
+把 `skills/` 下的目录复制进你的 Agent skills 目录（Hermes 默认 `~/.hermes/skills/productivity/`，Windows 为 `%LOCALAPPDATA%\hermes\skills\productivity\`）：
 
 ```bash
 cp -r skills/* ~/.hermes/skills/productivity/
@@ -143,6 +144,21 @@ python build_net_dashboard.py
 MIT
 
 ---
+
+**三方营销看板**的数据源不同：它读的是已导出的**分析报告 HTML**（CRM → 三方营销报表 → 导出报告），不是实时抓 `*.rpx`。
+
+```bash
+cd skills/三方营销质量看板/scripts
+
+# 1) 抽数据（当月 + 上月，上月用于环比，可省略）
+python sanfang_extract.py --nov "<报告目录>/2026.11/三方营销_质量数据分析Pro_融合版.html"                           --oct "<报告目录>/2026.10/三方营销媒介分析报告_2026年10月.html"                           --out "<输出目录>"
+
+# 2) 出看板
+python sanfang_build.py --data "<输出目录>/sanfang_data.json" --out "<输出目录>"
+```
+
+产物 `三方营销质量看板_YYYY-MM.html`：9 个板块（总览 / 四象限 / 媒介榜 / 咨询师 / 客群 / 30 天趋势 / 质量诊断 / 原始数据 / 口径）。
+
 
 ## 八、更新流程（本地与仓库保持一致）
 

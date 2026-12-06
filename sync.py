@@ -12,7 +12,7 @@ import os
 import shutil
 import sys
 
-SKILLS = ("现场咨询运营分析报表", "网电咨询运营分析报表")
+SKILLS = ("现场咨询运营分析报表", "网电咨询运营分析报表", "三方营销质量看板")
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills")
 SKIP = {"__pycache__", ".pyc", ".git"}
 
