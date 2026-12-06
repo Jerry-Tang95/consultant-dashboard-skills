@@ -694,23 +694,31 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   const top4=ranked.slice(0,4).reduce((x,c)=>x+c.whole.revenue,0);
   const nc=DATA.net_cohort, sc=DATA.shi_cohort;
   document.getElementById('insights').innerHTML=
-    '<div class="ins"><b>转化在下滑，不是客流</b><p>来院 <span class="hl">'+(pct(cur.visits,prev.visits)>=0?'+':'')+
+    '<div class="ins"><b>'+((pct(cur.revenue,prev.revenue)>=0)
+        ? ((cur.rate-prev.rate)<0 ? '客流在涨、转化略降' : '量效齐升')
+        : ((cur.rate-prev.rate)<0 ? '客流和转化双降' : '转化拖累业绩'))+'</b><p>来院 <span class="hl">'+(pct(cur.visits,prev.visits)>=0?'+':'')+
       pct(cur.visits,prev.visits).toFixed(1)+'%</span>，成交率 '+
       '<span class="hl" style="color:#B4552D">'+prev.rate.toFixed(2)+'% → '+cur.rate.toFixed(2)+'%</span>，业绩 '+
-      '<span class="hl" style="color:#B4552D">'+pct(cur.revenue,prev.revenue).toFixed(1)+'%</span>。'+
-      '每月少掉的 '+fmt(Math.abs(er))+' 元是转化掉的，不是客户少。</p></div>'+
-    '<div class="ins"><b>成交率高、客单低</b><p>网电成交率 <span class="hl">'+cur.rate.toFixed(2)+
-      '%</span>，比现场 '+((DATA.shi_total||{}).rate ?? 0).toFixed(2)+'% 高 <span class="hl">'+
-      (cur.rate-(DATA.shi_total||{}).rate||0).toFixed(2)+'pt</span>；人均 '+fmt(cur.avg)+' 元 vs 现场 '+fmt((DATA.shi_total||{}).avg||0)+
-      ' 元。网电先把人接住，但客单没拉起来。</p></div>'+
+      '<span class="hl" style="color:'+(pct(cur.revenue,prev.revenue)>=0?'#2E7D5B':'#B4552D')+'">'+
+      (pct(cur.revenue,prev.revenue)>=0?'+':'')+pct(cur.revenue,prev.revenue).toFixed(1)+'%</span>。'+
+      (er<0 ? '本期少掉的 '+fmt(Math.abs(er))+' 元是转化掉的，不是客户少。</p></div>'
+            : '转化贡献 +'+fmt(Math.abs(er))+' 元。</p></div>')+
+    ((DATA.shi_total||{}).revenue
+      ? '<div class="ins"><b>成交率高、客单低</b><p>网电成交率 <span class="hl">'+cur.rate.toFixed(2)+
+        '%</span>，比现场 '+DATA.shi_total.rate.toFixed(2)+'% 高 <span class="hl">'+
+        (cur.rate-DATA.shi_total.rate).toFixed(2)+'pt</span>；人均 '+fmt(cur.avg)+' 元 vs 现场 '+fmt(DATA.shi_total.avg)+
+        ' 元。网电先把人接住，但客单没拉起来。</p></div>'
+      : '<div class="ins"><b>成交率 '+cur.rate.toFixed(2)+'%</b><p>现场线本月未出数，双线对比暂缺；较上期 '+
+        (cur.rate-prev.rate>=0?'+':'')+(cur.rate-prev.rate).toFixed(2)+'pt，人均 '+fmt(cur.avg)+' 元（上期 '+fmt(prev.avg)+'）。</p></div>')+
     '<div class="ins"><b>集中度风险</b><p>前 4 人 <span class="hl">'+(top4/WTR*100).toFixed(1)+
       '%</span>，'+DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length+' 人零业绩。'+
       '人手不少，产出压在少数人身上。</p></div>';
 
   document.getElementById('insights').insertAdjacentHTML('beforeend',
     '<div class="ins" style="grid-column:1/-1;background:#FBF8F3;border-left-color:#C8A063">'+
-    '<b>本月四条动作</b><p>① 查成交率连降两月：<b>64.76% → 61.36%</b>，拆到人看是谁在掉；'+
-    '② 客单价 −9.8%，核对<b>正颌/颌面</b>大项目是否被小项目替换；'+
+    '<b>本月四条动作</b><p>① 成交率 <b>'+prev.rate.toFixed(2)+'% → '+cur.rate.toFixed(2)+'%</b>（'+
+      ((cur.rate-prev.rate)>=0?'+':'')+(cur.rate-prev.rate).toFixed(2)+'pt），拆到人看是谁在掉；'+
+    '② 人均 '+fmt(prev.avg)+' → '+fmt(cur.avg)+' 元，核对<b>正颌/颌面</b>大项目是否被小项目替换；'+
     '③ <b>零业绩 '+DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length+' 人</b>定跟进名单；'+
     '④ 与现场对齐<b>重复记账</b>口径，会上只讲一条线的故事一次。</p></div>');
 })();
