@@ -276,7 +276,7 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
   <nav class="nav" id="nav"></nav>
   <div class="side-foot">
     数据源：CRM 三方营销区间报表<br>
-    70 个媒介 · 16 位咨询师 · 30 天
+    <span id="footStat">媒介 · 咨询师 · 天数</span>
   </div>
 </aside>
 
@@ -469,7 +469,7 @@ $('#brandSub').textContent = YM + ' · 媒介 + 咨询师';
 document.title = '三方营销质量看板 · ' + YM;
 
 /* ================= ① 总览 ================= */
-const N = D.nov, O = D.oct;
+const N = D.nov, O = D.oct || null;
 function kpi(k, v, s, mom, hl, unit) {
   const cls = mom == null ? '' : (mom >= 0 ? 'good' : 'bad');
   const arrow = mom == null ? '' : (mom >= 0 ? '▲' : '▼');
@@ -480,13 +480,16 @@ function kpi(k, v, s, mom, hl, unit) {
     ${mom == null ? '' : `<div class="mom ${cls}">${arrow} ${num} <span style="opacity:.65;font-weight:600">环比</span></div>`}
   </div>`;
 }
+const P = O || {};
+const subM = v => (O ? `上月 ${v}` : '本月至今');
+const dP = (a, b) => (O && b ? delta(a, b) : null);
 $('#kpis').innerHTML = [
-  kpi('录单（建档）', money(N.建档), `10 月 ${money(O.建档)}`, delta(N.建档, O.建档), true),
-  kpi('来院人数', money(N.来院), `10 月 ${money(O.来院)}`, delta(N.来院, O.来院)),
-  kpi('成交人数', money(N.成交), `10 月 ${money(O.成交)}`, delta(N.成交, O.成交)),
-  kpi('成交金额', '¥' + wan(N.金额), `10 月 ¥${wan(O.金额)}`, delta(N.金额, O.金额)),
-  kpi('成交率', pct(N.成交率), `成交/来院 · 10月 ${pct(O.成交率)}`, N.成交率 - O.成交率, false, 'pt'),
-  kpi('人均', '¥' + money(N.人均), `成交金额/成交人数`, delta(N.人均, O.人均))
+  kpi('录单（建档）', money(N.建档), subM(money(P.建档)), dP(N.建档, P.建档), true),
+  kpi('来院人数', money(N.来院), subM(money(P.来院)), dP(N.来院, P.来院)),
+  kpi('成交人数', money(N.成交), subM(money(P.成交)), dP(N.成交, P.成交)),
+  kpi('成交金额', '¥' + wan(N.金额), subM('¥' + wan(P.金额)), dP(N.金额, P.金额)),
+  kpi('成交率', pct(N.成交率), `成交/来院 · ${O ? '上月 ' + pct(P.成交率) : '本月至今'}`, O ? N.成交率 - P.成交率 : null, false, 'pt'),
+  kpi('人均', '¥' + money(N.人均), '成交金额/成交人数', dP(N.人均, P.人均))
 ].join('');
 
 /* 结论 */
@@ -505,11 +508,13 @@ $('#concl').innerHTML = [
   `<b>转化是瓶颈，不在流量。</b>录单 ${money(N.建档)} 条、来院 ${money(N.来院)} 人，成交 ${N.成交} 人——转化率 ${pct(N.转化率)}，即 100 条录单换不到 2 单；来院后成交率 ${pct(N.成交率)}，说明大部分人停在「来了但不买」。`,
   `<b>钱集中在少数媒介。</b>${p80} 个媒介（占 ${pct(p80 / media.length * 100, 0)}）贡献 ${pct(share80)} 业绩；前 3 名（${sortedByAmt.slice(0, 3).map(m => m.name).join(' / ')}）拿走 ${pct(sum(sortedByAmt.slice(0, 3), '成交总金额') / totalAmt * 100)} 的金额，却只承接了 ${pct(top3jd / N.建档 * 100)} 的录单。`,
   `<b>零成交媒介在消耗录单。</b>${zeroDeal.length} 个媒介有录单无成交，合计 ${money(zeroJd)} 条录单（占 ${pct(zeroJd / N.建档 * 100)}），其中 ${zeroDeal.filter(m => m.建档量 >= 50).length} 个录单量超过 50 条——这些是要么停投、要么查线索质量的。`,
-  `<b>成交率环比在降、客单在升。</b>成交率 ${pct(O.成交率)} → ${pct(N.成交率)}（${(N.成交率 - O.成交率).toFixed(1)}pt），人均 ¥${money(O.人均)} → ¥${money(N.人均)}；成交人数没增，金额微增，靠的是单笔变大。`
+  O ? `<b>成交率环比在降、客单在升。</b>成交率 ${pct(O.成交率)} → ${pct(N.成交率)}（${(N.成交率 - O.成交率).toFixed(1)}pt），人均 ¥${money(O.人均)} → ¥${money(N.人均)}；成交人数没增，金额微增，靠的是单笔变大。`
+    : `<b>本月至今（${D.trend.length} 天）。</b>日均成交 ${(N.成交 / D.trend.length).toFixed(1)} 人、日均业绩 ¥${money(N.金额 / D.trend.length)}；成交率 ${pct(N.成交率)}，转化率 ${pct(N.转化率)}——样本才 ${N.成交} 单，先看趋势别看排名。`
 ].map(t => `<li>${t}</li>`).join('');
 
 /* 趋势图 */
 const T = D.trend;
+document.getElementById('footStat').textContent = `${media.length} 个媒介 · ${cons.length} 位咨询师 · ${T.length} 天`;
 function trendSVG() {
   const W = 1120, H = 300, L = 58, R = 46, TP = 26, B = 42;
   const pw = W - L - R, ph = H - TP - B;
@@ -539,10 +544,10 @@ function trendSVG() {
   T.forEach((d, i) => {
     const x = L + bw * i + bw / 2, y = yD(d.成交_总人数);
     g += `<circle cx="${x}" cy="${y}" r="2.8" fill="#fff" stroke="#B8894A" stroke-width="2"/>`;
-    if (i % 5 === 4 || i === 0) g += `<text x="${x}" y="${H - 14}" text-anchor="middle" class="ax">${d.date.slice(5)}</text>`;
+    if (T.length <= 12 || i % 5 === 4 || i === 0) g += `<text x="${x}" y="${H - 14}" text-anchor="middle" class="ax">${d.date.slice(5)}</text>`;
   });
   const pk = T.reduce((a, b, i) => b.成交总金额 > T[a].成交总金额 ? i : a, 0);
-  g += `<text x="${L + bw * pk + bw / 2}" y="${yA(T[pk].成交总金额) - 10}" text-anchor="middle" class="pk">峰值 ${T[pk].date.slice(5)} · ¥${wan(T[pk].成交总金额)}</text>`;
+  g += `<text x="${W - R}" y="14" text-anchor="end" class="pk">峰值 ${T[pk].date.slice(5)} · ¥${wan(T[pk].成交总金额)}</text>`;
   g += `<line x1="${W - R + 6}" y1="${TP}" x2="${W - R + 6}" y2="${TP + ph}" stroke="#E7DFD3"/>`;
   for (let i = 0; i <= 4; i++) {
     const y = TP + ph * i / 4;
@@ -678,9 +683,13 @@ const MCOLS = [
   { k: '转化率', t: '转化率', f: rConv },
   { k: '成交总金额', t: '成交金额', f: v => money(v) },
   { k: '人均', t: '人均', f: v => money(v) },
-  { k: 'prev', t: '10月金额', f: (v, r) => { const p = D.prev_media[r.name]; return p ? money(p.金额) : '—'; } },
-  { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_media[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
 ];
+if (Object.keys(D.prev_media || {}).length) {
+  MCOLS.push(
+    { k: 'prev', t: '上月金额', f: (v, r) => { const p = D.prev_media[r.name]; return p ? money(p.金额) : '—'; } },
+    { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_media[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
+  );
+}
 let mRows = media.slice();
 const mTbl = table($('#tblMedia'), MCOLS, mRows);
 function mFilter() {
@@ -702,7 +711,7 @@ $('#consChart').innerHTML = cons.map((c, i) => {
     <span class="ht"><i style="width:${w}%"></i></span>
     <span class="hv">${money(c.成交总金额)} <small>${c.成交_总人数} 单 · ${pct(c.成交率)}</small></span></div>`;
 }).join('');
-table($('#tblCons'), [
+const CCOLS = [
   { k: 'name', t: '咨询师', w: 130, f: v => esc(v) },
   { k: '来院_总人数', t: '来院', f: v => money(v) },
   { k: '成交_新客', t: '新客成交', f: v => v },
@@ -711,9 +720,18 @@ table($('#tblCons'), [
   { k: '成交率', t: '成交率', f: rateCell },
   { k: '成交总金额', t: '成交金额', f: v => money(v) },
   { k: '人均', t: '人均', f: v => money(v) },
-  { k: 'prev', t: '10月金额', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? money(p.金额) : '—'; } },
-  { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
-], cons);
+];
+if (Object.keys(D.prev_cons || {}).length) {
+  CCOLS.push(
+    { k: 'prev', t: '上月金额', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? money(p.金额) : '—'; } },
+    { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
+  );
+}
+table($('#tblCons'), CCOLS, cons);
+
+/* 标题随天数变 */
+document.querySelector('#s1 .card h3').textContent = `${D.trend.length} 天逐日走势`;
+document.getElementById('s6').querySelector('h2').innerHTML = `${D.trend.length} 天趋势 <span class="badge">逐日</span>`;
 
 /* ================= ⑤ 客群 ================= */
 const C = D.cohort;
