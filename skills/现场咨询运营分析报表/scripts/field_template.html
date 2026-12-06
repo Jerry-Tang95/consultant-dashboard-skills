@@ -948,7 +948,13 @@ function renderDrill(){
   ].map(([k,v,u,s])=>`<div class="kpi"><div class="k">${k}</div><div class="v">${typeof v==='number'?fmt(v):v}<small>${u}</small></div><div class="s">${s}</div></div>`).join('');
 
   const G=['新客首次','新客二次','新客','老客','合计'];
-  const gs=base.groups||{};
+  let gs=base.groups||{};
+  if(!gs['合计']){
+    const keys=['新客首次','新客二次','新客','老客'];
+    const acc={visits:0,deals:0,revenue:0};
+    keys.forEach(k=>{if(gs[k]){acc.visits+=gs[k].visits;acc.deals+=gs[k].deals;acc.revenue+=gs[k].revenue;}});
+    gs=Object.assign({}, gs, {'合计':{...acc, rate:acc.visits?acc.deals/acc.visits*100:0, avg:acc.deals?acc.revenue/acc.deals:0}});
+  }
   document.querySelector('#tbl_drill_group tbody').innerHTML=G.filter(k=>gs[k]).map(k=>{
     const o=gs[k]; const strong=k==='合计'?' style="font-weight:800;background:#F7F3EC"':'';
     return `<tr${strong}><td>${k}</td><td class="num">${fmt(o.visits)}</td><td class="num">${fmt(o.deals)}</td>
@@ -956,16 +962,71 @@ function renderDrill(){
   }).join('');
 
   const tot=base.revenue||1;
-  document.getElementById('drill_proj_sub').textContent=`共 ${projs.length} 个项目 · 按成交额排序`;
-  document.querySelector('#tbl_drill_proj tbody').innerHTML = projs.length
-    ? projs.map(p=>`<tr><td>${esc(p.proj)}</td><td class="num">${money(p.revenue)}</td>
-        <td class="num">${pct(p.revenue/tot*100,1)}</td></tr>`).join('')
-    : '<tr><td colspan="3" style="color:#999">该来源下无项目数据</td></tr>';
+  const box=document.querySelector('#tab_drill .grid2');
+  const cardR=box.children[1];
+  const consRows=(DATA.media_cons&&DATA.media_cons[l1])||[];
+  if(consRows.length){
+    box.style.gridTemplateColumns='1fr 1.75fr';
+    const wrap=cardR.querySelector('div[style*=max-height]'); if(wrap) wrap.style.maxHeight='none';
+    cardR.querySelector('h3').textContent='咨询师维度';
+    const top3=consRows.slice(0,3).reduce((a,c)=>a+c.revenue,0);
+    document.getElementById('drill_proj_sub').textContent =
+      `共 ${consRows.length} 位咨询师 · 前 3 占 ${(top3/(tot||1)*100).toFixed(1)}% · 按成交额排序`;
+    document.querySelector('#tbl_drill_proj thead').innerHTML =
+      '<tr><th style="width:86px">咨询师</th><th class="num">新客</th><th class="num">新客成交</th>'+
+      '<th class="num">成交率</th><th class="num">总接诊</th><th class="num">成交人数</th>'+
+      '<th class="num" style="width:118px">总业绩</th><th class="num">单体金额</th></tr>';
+    const sum=consRows.reduce((a,c)=>({n:a.n+c.new_visits,nd:a.nd+c.new_deals,v:a.v+c.visits,d:a.d+c.deals,r:a.r+c.revenue}),{n:0,nd:0,v:0,d:0,r:0});
+    document.querySelector('#tbl_drill_proj tbody').innerHTML =
+      consRows.map(c=>{
+        const share=tot?c.revenue/tot*100:0;
+        const zero=c.deals===0;
+        return `<tr${zero?' style="color:#B3AA9C"':''}><td>${esc(c.name)}</td>
+          <td class="num">${c.new_visits}</td><td class="num">${c.new_deals}</td>
+          <td class="num">${c.rate.toFixed(1)}%</td><td class="num">${c.visits}</td>
+          <td class="num">${c.deals}</td>
+          <td class="num" title="占该来源 ${share.toFixed(1)}%" style="position:relative"><i style="position:absolute;left:0;bottom:0;height:4px;width:${share.toFixed(1)}%;background:linear-gradient(90deg,#C8A063,#E0C08A);border-radius:2px"></i>${money(c.revenue)}</td>
+          <td class="num">${c.deals?fmt(Math.round(c.revenue/c.deals)):'—'}</td></tr>`;
+      }).join('') +
+      `<tr style="background:#F2EDE4;font-weight:800"><td>合计</td>
+        <td class="num">${sum.n}</td><td class="num">${sum.nd}</td>
+        <td class="num">${(sum.d/(sum.v||1)*100).toFixed(1)}%</td><td class="num">${sum.v}</td>
+        <td class="num">${sum.d}</td><td class="num">${money(sum.r)}</td>
+        <td class="num">${sum.d?fmt(Math.round(sum.r/sum.d)):'—'}</td></tr>`;
+    let cov=document.getElementById('cons_cov');
+    if(!cov){cov=document.createElement('div');cov.id='cons_cov';cov.style.cssText='font-size:11.5px;color:#9A9184;margin-top:8px;line-height:1.6';cardR.appendChild(cov);}
+    const gap=Math.max(tot-sum.r,0);
+    cov.innerHTML = gap>1
+      ? `明细可归属 <b>${money(sum.r)}</b> 元 / 来源合计 ${money(tot)} 元；<b>未分配到人 ${money(gap)} 元（${(gap/tot*100).toFixed(1)}%）</b>，报表不出这部分的人维度，未做补齐。`
+      : `明细合计 ${money(sum.r)} 元，与来源合计一致，可全额归属到人。`;
+  } else if(projs.length){
+    box.style.gridTemplateColumns='';
+    const oldCov=document.getElementById('cons_cov'); if(oldCov) oldCov.remove();
+    cardR.querySelector('h3').textContent='项目分布';
+    document.getElementById('drill_proj_sub').textContent=`共 ${projs.length} 个项目 · 按成交额排序`;
+    document.querySelector('#tbl_drill_proj thead').innerHTML =
+      '<tr><th>项目</th><th class="num">成交额</th><th class="num">占该来源</th></tr>';
+    document.querySelector('#tbl_drill_proj tbody').innerHTML = projs.map(p=>`<tr><td>${esc(p.proj)}</td><td class="num">${money(p.revenue)}</td>
+        <td class="num">${pct(p.revenue/tot*100,1)}</td></tr>`).join('');
+  } else {
+    box.style.gridTemplateColumns='';
+    const oldCov2=document.getElementById('cons_cov'); if(oldCov2) oldCov2.remove();
+    const rank=[...DATA.media_l1].sort((a,b)=>b.revenue-a.revenue);
+    cardR.querySelector('h3').textContent='一级来源对比';
+    document.getElementById('drill_proj_sub').textContent=`共 ${rank.length} 个来源 · 按成交额排序（当前行高亮）`;
+    document.querySelector('#tbl_drill_proj thead').innerHTML =
+      '<tr><th>一级来源</th><th class="num">来院</th><th class="num">成交</th><th class="num">成交额</th><th class="num">占全院</th></tr>';
+    document.querySelector('#tbl_drill_proj tbody').innerHTML = rank.map(m=>{
+      const on = m.name===l1 ? ' style="background:#FBF7F0;font-weight:700"' : '';
+      return `<tr${on}><td>${esc(m.name)}</td><td class="num">${m.visits}</td><td class="num">${m.deals}</td>
+        <td class="num">${money(m.revenue)}</td><td class="num">${pct(m.revenue/(DATA.whole_total.revenue||1)*100,1)}</td></tr>`;
+    }).join('');
+  }
 
   document.getElementById('drill_note').innerHTML =
     `<b>口径：</b>「${esc(base.name)}」取自 ${isAll?'一级媒介合计':'二级媒介合计'} 行，`+
     `该层级 11 / 73 项相加 = <b>${fmt(D.revenue)} 元</b>，与科室合计一致，可直接算占比。`+
-    `项目分布按成交额拆分，金额可闭合；<b>来院量按项目计会重复</b>（同一客户看多个项目），故项目表只列金额。`;
+    `咨询师维度取自「网电咨询师媒介/渠道报表」（维度=咨询师+媒介），与一级媒介合计同源可对账；<b>新客 = 新客到院人数</b>（含首次与二次），成交率 = 成交人数 ÷ 总接诊。零成交行置灰。`;
 }
 renderMediaSource(); fillD1(); fillD2(); renderDrill();
 

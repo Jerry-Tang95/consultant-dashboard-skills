@@ -80,6 +80,41 @@ def rows7(name, rec):
     return out
 
 
+def fetch_media_cons(ym, end_day):
+    """咨询师 × 来源 明细：维度=咨询师+媒介，取每位咨询师在每个来源下的小计行。
+
+    22 列：0建档 1预约 2预约率 3一级预约 4新客首次来院 5新客二次来院 6新客来院 7老客来院
+    8总来院 9新客首次来院率 10新客首次成交 11新客二次成交 12新客成交 13老客成交 14总成交
+    15新客成交率 16新客首次金额 17新客二次金额 18新客金额 19老客金额 20总金额 21新客人均金额
+
+    注意：报表只能归属到「有咨询师」的部分，未分配咨询师的记录不在明细里，
+    所以明细合计可能小于来源合计——这个差额会原样返回，由看板标注，不做补齐。
+    """
+    import urllib.parse
+    m, l = fetch("netConsultantMediaChannel.rpx", "netConsultantMediaChannel_arg.rpx",
+                 "&twolevwd=" + urllib.parse.quote("咨询师+媒介"), ym, end_day)
+    out = {}
+    for lr, mr in zip(l, m):
+        if len(lr) < 3 or len(mr) < 22:
+            continue
+        who, med, sub = lr[0].strip(), lr[1].strip(), lr[2].strip()
+        if sub not in ("小计：", "小计:") or not med or "汇总" in who or not re.search(r"\(\d+\)$", who):
+            continue
+        v = [num(x) for x in mr[:22]]
+        out.setdefault(med, []).append({
+            "name": re.sub(r"\(\d+\)$", "", who).strip(),
+            "new_visits": int(v[6]), "new_deals": int(v[12]),
+            "visits": int(v[8]), "deals": int(v[14]),
+            "rate": round(v[14] / v[8] * 100, 2) if v[8] else 0.0,
+            "revenue": round(v[20], 2),
+            "avg": round(v[20] / v[14], 2) if v[14] else 0.0,
+            "new_rev": round(v[18], 2), "old_rev": round(v[19], 2), "book": int(v[0]),
+        })
+    for med in out:
+        out[med].sort(key=lambda x: -x["revenue"])
+    return out
+
+
 def params_for(ym, end_day=None):
     p = nb._month_params(ym)
     if end_day:
@@ -265,7 +300,8 @@ def main():
         rows = []
         for k, v in raw.items():
             t = pack(v.get("total") or zero())
-            groups = {g: pack((v.get("groups") or {}).get(g) or zero()) for g in GROUPS}
+            groups = {g: (pack(v.get("total") or zero()) if g == "合计"
+                          else pack((v.get("groups") or {}).get(g) or zero())) for g in GROUPS}
             row = dict(t, groups=groups)
             if isinstance(k, tuple):
                 if k[0] in SKIP or k[1] in SKIP:
@@ -333,6 +369,7 @@ def main():
                                 for g in GROUPS[:4]}
                         for pname in proj_people} for c in consultants},
         "media_l1": media_l1,
+        "media_cons": fetch_media_cons(ym, end_day),
         "media_l2": media_l2,
         "media_proj": {},
         "media_proj_l1": {},
