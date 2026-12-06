@@ -316,7 +316,7 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
 
 <!-- ③ 媒介榜单 -->
 <section id="s3">
-  <h2>媒介榜单 <span class="badge">70 个</span></h2>
+  <h2>媒介榜单 <span class="badge" id="bdMedia">媒介</span></h2>
   <div class="lead">按成交金额排序。表头可点排序，右上角可搜。转化率 = 成交/建档，成交率 = 成交/来院——两个率别混。</div>
   <div class="rule"></div>
   <div class="toolbar">
@@ -330,7 +330,7 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
 
 <!-- ④ 咨询师 -->
 <section id="s4">
-  <h2>咨询师 <span class="badge">16 人</span></h2>
+  <h2>咨询师 <span class="badge" id="bdCons">咨询师</span></h2>
   <div class="lead">三方营销口径下每位网电咨询师的承接结果。人均 = 成交金额 / 成交人数，用来区分「单多」和「单大」。</div>
   <div class="rule"></div>
   <div class="card">
@@ -514,6 +514,8 @@ $('#concl').innerHTML = [
 
 /* 趋势图 */
 const T = D.trend;
+document.getElementById('bdMedia').textContent = `${media.length} 个`;
+document.getElementById('bdCons').textContent = `${cons.length} 人`;
 document.getElementById('footStat').textContent = `${media.length} 个媒介 · ${cons.length} 位咨询师 · ${T.length} 天`;
 function trendSVG() {
   const W = 1120, H = 300, L = 58, R = 46, TP = 26, B = 42;
@@ -675,7 +677,6 @@ const momCell = (cur, prev) => {
 const MCOLS = [
   { k: 'name', t: '媒介', w: 130, f: v => esc(v) },
   { k: '建档量', t: '录单', f: v => money(v) },
-  { k: '预约量', t: '预约', f: v => money(v) },
   { k: '来院_总人数', t: '来院', f: v => money(v) },
   { k: '来院率', t: '来院率', f: rArrive },
   { k: '成交_总人数', t: '成交', f: v => `<b>${v}</b>` },
@@ -691,13 +692,14 @@ if (Object.keys(D.prev_media || {}).length) {
   );
 }
 let mRows = media.slice();
-const mTbl = table($('#tblMedia'), MCOLS, mRows);
+const MSORT = { sort: { k: '成交总金额', d: -1 } };
+const mTbl = table($('#tblMedia'), MCOLS, mRows, MSORT);
 function mFilter() {
   const q = $('#mSearch').value.trim();
   const z = $('#mZero').checked, ng = $('#mNeg').checked;
   mRows = media.filter(m => (!q || m.name.includes(q)) &&
     (!z || (m.建档量 > 0 && m.成交_总人数 <= 0)) && (!ng || m.成交总金额 < 0));
-  table($('#tblMedia'), MCOLS, mRows);
+  table($('#tblMedia'), MCOLS, mRows, MSORT);
   $('#mCount').textContent = `${mRows.length} / ${media.length} 个媒介`;
 }
 $('#mSearch').oninput = mFilter; $('#mZero').onchange = mFilter; $('#mNeg').onchange = mFilter;
@@ -727,7 +729,7 @@ if (Object.keys(D.prev_cons || {}).length) {
     { k: 'mom', t: '环比', f: (v, r) => { const p = D.prev_cons[r.name]; return p ? momCell(r.成交总金额, p.金额) : '<span class="mut">新增</span>'; } }
   );
 }
-table($('#tblCons'), CCOLS, cons);
+table($('#tblCons'), CCOLS, cons, { sort: { k: '成交总金额', d: -1 } });
 
 /* 标题随天数变 */
 document.querySelector('#s1 .card h3').textContent = `${D.trend.length} 天逐日走势`;
@@ -845,7 +847,7 @@ table($('#tblZero'), [
   { k: '建档量', t: '录单', f: v => money(v) },
   { k: '来院_总人数', t: '来院' },
   { k: '成交总金额', t: '业绩', f: v => money(v) }
-], zeroDeal.sort((a, b) => b.建档量 - a.建档量));
+], zeroDeal.sort((a, b) => b.建档量 - a.建档量), { sort: { k: '建档量', d: -1 } });
 
 function paretoSVG() {
   const W = 1120, H = 330, L = 58, R = 48, TP = 22, B = 86;
@@ -883,7 +885,7 @@ $('#paretoChart').innerHTML = paretoSVG();
 /* ================= ⑧ 原始数据 ================= */
 const RAW = {
   '媒介（70）': {
-    cols: ['name', '建档量', '预约量', '来院_总人数', '成交_新客首次', '成交_新客二次', '成交_老客', '成交_总人数', '成交总金额', '人均'],
+    cols: ['name', '建档量', '来院_总人数', '成交_新客首次', '成交_新客二次', '成交_老客', '成交_总人数', '成交总金额', '人均'],
     rows: media
   },
   '逐日（30）': {
