@@ -496,17 +496,21 @@ $('#kpis').innerHTML = [
 const media = D.media, cons = D.cons;
 const totalAmt = sum(media, '成交总金额');
 const sortedByAmt = [...media].sort((a, b) => b.成交总金额 - a.成交总金额);
+/* 帕累托与集中度一律以「正业绩」为分母：负额是退款冲账，混进去会把占比顶过 100% */
+const posMedia = sortedByAmt.filter(m => m.成交总金额 > 0);
+const posTotal = sum(posMedia, '成交总金额');
 let cum = 0, p80 = 0;
-for (const m of sortedByAmt) { cum += m.成交总金额; if (cum >= totalAmt * 0.8) { p80 += 1; break; } p80 += 1; }
+for (const m of posMedia) { cum += m.成交总金额; p80 += 1; if (cum >= posTotal * 0.8) break; }
 const zeroDeal = media.filter(m => m.建档量 > 0 && m.成交_总人数 <= 0);
 const zeroJd = sum(zeroDeal, '建档量');
 const neg = media.filter(m => m.成交总金额 < 0);
-const top3jd = sum(sortedByAmt.slice(0, 3), '建档量');
-const top80 = sortedByAmt.slice(0, p80), share80 = sum(top80, '成交总金额') / totalAmt * 100;
-$('#lead1').innerHTML = `三方营销的总体盘：录单是入口，来院是漏斗，成交是结果。${p80} 个媒介（${pct(p80 / media.length * 100, 0)}）贡献了 ${pct(share80)} 的业绩，${zeroDeal.length} 个媒介有录单零成交——这组数据的特点是<b>量在海量录单，钱集中在少数媒介</b>。`;
+const top3 = sortedByAmt.slice(0, 3);
+const top3jd = sum(top3, '建档量'), top3amt = sum(top3, '成交总金额');
+const top80 = posMedia.slice(0, p80), share80 = sum(top80, '成交总金额') / posTotal * 100;
+$('#lead1').innerHTML = `三方营销的总体盘：录单是入口，来院是漏斗，成交是结果。${p80} 个媒介（${pct(p80 / media.length * 100, 0)}）贡献了 ${pct(share80)} 的正业绩，${zeroDeal.length} 个媒介有录单零成交——这组数据的特点是<b>量在海量录单，钱集中在少数媒介</b>。`;
 $('#concl').innerHTML = [
   `<b>转化是瓶颈，不在流量。</b>录单 ${money(N.建档)} 条、来院 ${money(N.来院)} 人，成交 ${N.成交} 人——转化率 ${pct(N.转化率)}，即 100 条录单换不到 2 单；来院后成交率 ${pct(N.成交率)}，说明大部分人停在「来了但不买」。`,
-  `<b>钱集中在少数媒介。</b>${p80} 个媒介（占 ${pct(p80 / media.length * 100, 0)}）贡献 ${pct(share80)} 业绩；前 3 名（${sortedByAmt.slice(0, 3).map(m => m.name).join(' / ')}）拿走 ${pct(sum(sortedByAmt.slice(0, 3), '成交总金额') / totalAmt * 100)} 的金额，却只承接了 ${pct(top3jd / N.建档 * 100)} 的录单。`,
+  `<b>钱集中在少数媒介。</b>${p80} 个媒介（占 ${pct(p80 / media.length * 100, 0)}）贡献 ${pct(share80)} 的正业绩；前 3 名（${top3.map(m => m.name).join(' / ')}）拿走 ${pct(top3amt / posTotal * 100)} 的金额，却只承接了 ${pct(top3jd / N.建档 * 100)} 的录单。`,
   `<b>零成交媒介在消耗录单。</b>${zeroDeal.length} 个媒介有录单无成交，合计 ${money(zeroJd)} 条录单（占 ${pct(zeroJd / N.建档 * 100)}），其中 ${zeroDeal.filter(m => m.建档量 >= 50).length} 个录单量超过 50 条——这些是要么停投、要么查线索质量的。`,
   O ? `<b>成交率环比在降、客单在升。</b>成交率 ${pct(O.成交率)} → ${pct(N.成交率)}（${(N.成交率 - O.成交率).toFixed(1)}pt），人均 ¥${money(O.人均)} → ¥${money(N.人均)}；成交人数没增，金额微增，靠的是单笔变大。`
     : `<b>本月至今（${D.trend.length} 天）。</b>日均成交 ${(N.成交 / D.trend.length).toFixed(1)} 人、日均业绩 ¥${money(N.金额 / D.trend.length)}；成交率 ${pct(N.成交率)}，转化率 ${pct(N.转化率)}——样本才 ${N.成交} 单，先看趋势别看排名。`
@@ -566,6 +570,7 @@ $('#trendChart').addEventListener('click', e => {
 });
 
 /* ================= ② 四象限 ================= */
+const prevOn = Object.keys(D.prev_media || {}).length > 0;
 const medJd = [...media].map(m => m.建档量).sort((a, b) => a - b);
 const medAmt = media.filter(m => m.成交总金额 > 0).map(m => m.成交总金额).sort((a, b) => a - b);
 const mid = a => a[Math.floor(a.length / 2)];
@@ -633,7 +638,7 @@ $('#quadChart').addEventListener('click', e => {
   $('#quadPick').innerHTML = `<b>${esc(m.name)}</b>　【${QDEF[quadOf(m)][0]}】
     录单 ${money(m.建档量)}　来院 ${m.来院_总人数}　成交 ${m.成交_总人数}　成交率 ${pct(m.成交率)}
     业绩 ¥${money(m.成交总金额)}　人均 ¥${money(m.人均)}
-    ${pm ? `　｜10月 ¥${money(pm.金额)}（${delta(m.成交总金额, pm.金额) >= 0 ? '+' : ''}${delta(m.成交总金额, pm.金额).toFixed(1)}%）` : '　｜10月无此媒介'}`;
+    ${prevOn ? (pm ? `　｜上月 ¥${money(pm.金额)}（${delta(m.成交总金额, pm.金额) >= 0 ? '+' : ''}${delta(m.成交总金额, pm.金额).toFixed(1)}%）` : '　｜上月无此媒介') : ''}`;
 });
 
 /* ================= 表格工具 ================= */
@@ -834,6 +839,10 @@ const anom = T.filter(d => d.成交总金额 < lo2 || d.成交总金额 > hi2 ||
     z: (d.成交总金额 - mean) / sd,
     why: d.成交总金额 < 0 ? '负额（退款冲账）' : (d.成交总金额 > hi2 ? '正向尖峰' : '低于下界')
   }));
+if (!anom.length) {
+  $('#anomSub').innerHTML += `<br><b style="color:#2E7355">本次窗口仅 ${T.length} 天，样本不足，2σ / IQR 均未检出异常</b>（至少 10 天才有判别意义）`;
+  document.querySelector('#tblAnom').style.display = 'none';
+}
 table($('#tblAnom'), [
   { k: 'date', t: '日期', w: 96 },
   { k: '金额', t: '业绩', f: v => `<span class="${v < 0 ? 'down' : ''}">${money(v)}</span>` },
@@ -842,6 +851,9 @@ table($('#tblAnom'), [
   { k: 'why', t: '判定' }
 ], anom);
 $('#zeroSub').innerHTML = `${zeroDeal.length} 个媒介有录单无成交，合计 ${money(zeroJd)} 条录单（占 ${pct(zeroJd / N.建档 * 100)}）`;
+if (!zeroDeal.length) {
+  $('#zeroSub').innerHTML += ' —— 本次窗口没有「有录单但零成交」的媒介';
+}
 table($('#tblZero'), [
   { k: 'name', t: '媒介', w: 120, f: v => esc(v) },
   { k: '建档量', t: '录单', f: v => money(v) },
@@ -852,7 +864,7 @@ table($('#tblZero'), [
 function paretoSVG() {
   const W = 1120, H = 330, L = 58, R = 48, TP = 22, B = 86;
   const pw = W - L - R, ph = H - TP - B;
-  const top = sortedByAmt.slice(0, 16);
+  const top = posMedia.slice(0, 16);
   const maxA = Math.max(...top.map(m => m.成交总金额), 1);
   const bw = pw / top.length;
   let c = 0, g = `<svg viewBox="0 0 ${W} ${H}" class="chart">`;
@@ -869,17 +881,17 @@ function paretoSVG() {
   let path = '';
   top.forEach((m, i) => {
     c += m.成交总金额;
-    const x = L + bw * i + bw * .5, y = TP + ph - (c / totalAmt) * ph;
+    const x = L + bw * i + bw * .5, y = TP + ph - Math.min(1, c / posTotal) * ph;
     path += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
   });
   g += `<path d="${path}" fill="none" stroke="#B8894A" stroke-width="2"/>`;
   const y80 = TP + ph - .8 * ph;
   g += `<line x1="${L}" y1="${y80}" x2="${W - R}" y2="${y80}" stroke="#A63D4E" stroke-dasharray="4 4" opacity=".7"/>`;
   g += `<text x="${W - R - 4}" y="${y80 - 6}" text-anchor="end" class="ax" fill="#A63D4E">80% 累计线</text>`;
-  g += `<text x="${L}" y="12" class="ax">柱=业绩（前 16 名）　线=累计占比</text>`;
+  g += `<text x="${L}" y="12" class="ax">柱=业绩（前 ${top.length} 名）　线=累计占比（分母=正业绩）</text>`;
   return g + '</svg>';
 }
-$('#paretoSub').innerHTML = `${p80} 个媒介达到 80% 业绩；前 16 名占 ${pct(sum(sortedByAmt.slice(0, 16), '成交总金额') / totalAmt * 100)}`;
+$('#paretoSub').innerHTML = `${p80} 个媒介达到 80% 业绩；前 ${Math.min(16, posMedia.length)} 名占正业绩（¥${wan(posTotal)}）的 ${pct(sum(posMedia.slice(0, 16), '成交总金额') / posTotal * 100)}；负额媒介 ${neg.length} 个已单列不计入`;
 $('#paretoChart').innerHTML = paretoSVG();
 
 /* ================= ⑧ 原始数据 ================= */
@@ -937,7 +949,7 @@ $('#notes').innerHTML = [
   `逐日序列合计（${money(sum(T, '来院_总人数'))} 来院 / ${sum(T, '成交_总人数')} 成交）与 70 媒介加总（${N.来院} / ${N.成交}）不一致：报表口径的逐日序列按「区间内每天的在院人数」统计，媒介明细按「按人去重」统计，<b>本看板以媒介明细为准</b>，趋势图只反映方向。`,
   `新客（首次+二次）来院 ${C['来院_新客']} + 老客 ${C['来院_老客']} = ${C['来院_新客'] + C['来院_老客']}，大于总人数 ${C['来院_总人数']}——同一人当月既算新客又算老客，跨客群重复，属正常。`,
   `10 月数据仅用于环比，取自另一份报告（68 个媒介 / 14 位咨询师），<b>媒介数不同</b>，总数对比时注意。`,
-  `负额媒介（${neg.length} 个）为历史退费冲账，不是当月新增流失。`,
+  `负额媒介（${neg.length} 个，合计 ¥${money(sum(neg, '成交总金额'))}）为历史退费冲账，不是当月新增流失；因此「成交金额」是净额 ¥${wan(totalAmt)}，而集中度/帕累托用正业绩 ¥${wan(posTotal)} 作分母——两个数不同是口径差异，不是算错。`,
   ` CPS/成本、投放花费不在本数据内，本看板只做「结果侧」质量分析，不评价性价比。`
 ].map(t => `<li>${t}</li>`).join('');
 
