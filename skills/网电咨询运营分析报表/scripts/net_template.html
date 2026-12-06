@@ -155,6 +155,8 @@ details[open] summary:before{content:"▾ "}
 .risk b{color:var(--navy)}
 .risk .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:3px;background:#F2EDE4;
            color:#6B6357;margin-left:6px;font-weight:700}
+.hscroll{overflow-x:auto;overflow-y:hidden;padding-bottom:6px}
+.hscroll svg{display:block}
 </style>
 </head>
 <body>
@@ -382,7 +384,7 @@ details[open] summary:before{content:"▾ "}
   <div class="card" style="margin-top:16px">
     <h3>业绩集中度（累计占比）</h3>
     <div class="sub" id="cum_sub">按全院业绩从高到低累计</div>
-    <svg id="chart_cum" width="100%" height="240"></svg>
+    <div class="hscroll"><svg id="chart_cum" width="100%" height="240"></svg></div>
   </div>
 </section>
 
@@ -980,28 +982,33 @@ function renderProj(){
   document.getElementById('quality_cards').innerHTML=cards.map(([k,v,u,s])=>
     `<div class="kpi"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s}</div></div>`).join('');
 
-  const s=clr('chart_cum'),W=1000,H=240,L=60,B=200,T=20,R=980;vb(s,W,H);
   const sorted=DATA.consultants.slice().sort((a,b)=>wr(b)-wr(a));
   let cum=0;const pts=[];
   sorted.forEach(c=>{cum+=wr(c);pts.push({n:c.name,v:cum/WT.revenue*100})});
+  const n=pts.length;
+  const L=64,T=20,B=250,H=330,GAP=60;
+  const W=Math.max(1000,L+n*GAP+40),R=W-30;
+  const s=clr('chart_cum');
+  s.setAttribute('width',W);s.setAttribute('height',H);vb(s,W,H);
   const sub=document.getElementById('cum_sub');
   if(sub) sub.textContent=`按全院业绩从高到低累计；前 4 人已达 ${(top4/WT.revenue*100).toFixed(1)}%` + '：' + ranked.slice(0,4).map(c=>c.name).join(' · ');
-  const X=i=>L+(R-L)*(i/(pts.length-1||1)), Y=v=>B-(B-T)*v/100;
+  const X=i=>L+(R-L)*(i/(n-1||1)), Y=v=>B-(B-T)*v/100;
   s.appendChild(el('line',{x1:L,y1:B,x2:R,y2:B,stroke:C.line}));
   for(let g=0;g<=100;g+=25){
     s.appendChild(el('line',{x1:L,y1:Y(g),x2:R,y2:Y(g),stroke:'#F0ECE6'}));
     s.appendChild(el('text',{x:L-8,y:Y(g)+4,'text-anchor':'end','font-size':10,fill:C.muted},g+'%'));
   }
-  s.appendChild(el('polyline',{points:pts.map((p,i)=>`${X(i)},${Y(p.v)}`).join(' '),fill:'none',stroke:C.gold,'stroke-width':2.5}));
-  /* 80% 高风险线 */
   s.appendChild(el('line',{x1:L,y1:Y(80),x2:R,y2:Y(80),stroke:'#B4552D','stroke-dasharray':'4 4',opacity:.55}));
-  s.appendChild(el('text',{x:R-4,y:Y(80)-6,'text-anchor':'end','font-size':10,fill:'#B4552D'},'80% 高风险线'));
-  /* 横轴只标名次，不再把几十个人名挤在一起 */
+  s.appendChild(el('text',{x:L+6,y:Y(80)-6,'text-anchor':'start','font-size':10,fill:'#B4552D'},'80% 高风险线'));
+  s.appendChild(el('polyline',{points:pts.map((p,i)=>`${X(i)},${Y(p.v)}`).join(' '),fill:'none',stroke:C.gold,'stroke-width':2.5}));
   pts.forEach((p,i)=>{
-    s.appendChild(el('circle',{cx:X(i),cy:Y(p.v),r:i<4?5:4,fill:i<4?C.gold:C.navy}));
-    if(i===0||(i+1)%5===0)s.appendChild(el('text',{x:X(i),y:B+18,'text-anchor':'middle','font-size':10,fill:C.muted},i+1));
+    const x=X(i);
+    s.appendChild(el('circle',{cx:x,cy:Y(p.v),r:i<4?5:4,fill:i<4?C.gold:C.navy}));
+    /* 人名全显示：45° 斜排；人数多时图表自动变宽，外层横向滚动 */
+    s.appendChild(el('text',{x:x,y:B+14,'text-anchor':'end','font-size':10.5,fill:i<4?'#8A6A2E':C.muted,
+      transform:`rotate(-45 ${x} ${B+14})`}, String(p.n).split('(')[0]));
   });
-  s.appendChild(el('text',{x:L,y:B+34,'text-anchor':'start','font-size':10,fill:C.muted},'横轴=名次（第 1 名业绩最高）'));
+  s.appendChild(el('text',{x:L,y:H-8,'text-anchor':'start','font-size':10,fill:C.muted},'按业绩高低排序，第 1 名在左'));
 })();
 
 /* ---------- 原始数据 ---------- */
