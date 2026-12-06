@@ -9,6 +9,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,16 +82,12 @@ def total(rows):
     return t
 
 
-ORIG = nb.PARAMS          # 原始参数（2026-11 区间），每次都从这里改，避免二次替换失效
-
-
 def fetch(ym, sday, eday):
-    nb.PARAMS = (ORIG.replace("2026-11-01", f"{ym}-{sday:02d}")
-                     .replace("2026-11-30", f"{ym}-{eday:02d}")
-                     .replace("ym=2026-11", f"ym={ym}")
-                     .replace("years=2026", "years=" + ym[:4]))
+    """按目标月份重建参数：net_lib._month_params 只认整月/昨天，这里把截止日改成指定日。"""
+    p = nb._month_params(ym)
+    p = re.sub(r"edate=\d{4}-\d{2}-\d{2}", f"edate={ym}-{eday:02d}", p)
+    nb.PARAMS = p
     main, left = nb.fetch("netConsultant.rpx", "netConsultant_arg.rpx", "")
-    nb.PARAMS = ORIG
     return nb.parse(main, left)
 
 
