@@ -288,7 +288,7 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
   <div class="rule"></div>
   <div class="kpis" id="kpis"></div>
   <div class="card" style="margin-top:18px">
-    <h3>30 天逐日走势</h3>
+    <h3>逐日走势</h3>
     <div class="sub">柱=当日业绩（负额日标红），线=当日成交人数（右轴）。点击任意柱子看当天明细。</div>
     <div id="trendChart"></div>
     <div id="dayDetail" class="daydet"></div>
@@ -357,8 +357,8 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
 
 <!-- ⑥ 趋势 -->
 <section id="s6">
-  <h2>30 天趋势 <span class="badge">逐日</span></h2>
-  <div class="lead">前后半段各 15 天对比：量（录单）基本持平，效（转化）略有提升，但最后 3 天移动平均在掉——收尾阶段要盯。</div>
+  <h2>趋势 <span class="badge">逐日</span></h2>
+  <div class="lead" id="lead6">前后半段对比：看量（录单）与效（转化）的方向。</div>
   <div class="rule"></div>
   <div class="half-cards" id="halfCards"></div>
   <div class="tblwrap" style="margin-top:16px"><table id="tblTrend"></table></div>
@@ -410,16 +410,16 @@ table.meta td{padding:8px 0;color:#41525F;border-bottom:1px solid #F1ECE3;line-h
     <table class="meta">
       <tr><th>数据区间</th><td id="mtPeriod"></td></tr>
       <tr><th>源文件（11 月）</th><td>三方营销_质量数据分析Pro_融合版.html → sanfang.json（window_totals / total_trend / src_total / emp_total）</td></tr>
-      <tr><th>源文件（10 月）</th><td>三方营销媒介分析报告_2026年10月.html（仅用于环比）</td></tr>
-      <tr><th>媒介维度</th><td>70 个媒介来源，按明细逐条加总，不用报表的「类型汇总行」</td></tr>
-      <tr><th>咨询师维度</th><td>16 人，公账单独成行</td></tr>
+      <tr><th>源文件（上月）</th><td id="mtSrcPrev">—</td></tr>
+      <tr><th>媒介维度</th><td id="mtMediaDim">—</td></tr>
+      <tr><th>咨询师维度</th><td id="mtConsDim">—</td></tr>
       <tr><th>成交率</th><td>成交人数 / 来院总人数</td></tr>
       <tr><th>转化率</th><td>成交人数 / 建档量（录单）</td></tr>
       <tr><th>人均</th><td>成交总金额 / 成交总人数</td></tr>
       <tr><th>客群</th><td>新客首次 + 新客二次 = 新客；新客 + 老客 ≥ 总人数（同一人跨客群重复计），属正常</td></tr>
-      <tr><th>象限切分</th><td>录单取 70 个媒介的中位数；金额取「有成交的媒介」的中位数（41 个零额不拉低阈值）</td></tr>
+      <tr><th>象限切分</th><td id="mtQuad">—</td></tr>
       <tr><th>异常判定</th><td>日业绩 |Z|&gt;2 或超出 IQR 上下界；负额日单列（退款冲账）</td></tr>
-      <tr><th>环比</th><td>与 10 月同名媒介 / 同名咨询师对比；新增媒介无环比</td></tr>
+      <tr><th>环比</th><td id="mtMom">—</td></tr>
     </table>
   </div>
   <div class="card" style="margin-top:14px">
@@ -518,6 +518,8 @@ $('#concl').innerHTML = [
 
 /* 趋势图 */
 const T = D.trend;
+const nav6 = document.querySelector('#nav a[data-t="s6"]');
+if (nav6) nav6.innerHTML = `<span class="ic">06</span><span class="tx">${T.length} 天趋势</span>`;
 document.getElementById('bdMedia').textContent = `${media.length} 个`;
 document.getElementById('bdCons').textContent = `${cons.length} 人`;
 document.getElementById('footStat').textContent = `${media.length} 个媒介 · ${cons.length} 位咨询师 · ${T.length} 天`;
@@ -792,22 +794,29 @@ table($('#tblCoh'), [
 })));
 
 /* ================= ⑥ 趋势 ================= */
-const H1 = T.slice(0, 15), H2 = T.slice(15);
+const halfN = Math.ceil(T.length / 2);
+const H1 = T.slice(0, halfN), H2 = T.slice(halfN);
 function half(a) {
-  const lv = sum(a, '来院_总人数'), dt = sum(a, '成交_总人数'), am = sum(a, '成交总金额');
-  return { 成交: dt, 金额: am, 转化率: sum(a, '建档量') ? dt / sum(a, '建档量') * 100 : 0, 来院: lv };
+  const lv = sum(a, '来院_总人数'), dt = sum(a, '成交_总人数'), am = sum(a, '成交总金额'), jd = sum(a, '建档量');
+  return { 成交: dt, 金额: am, 转化率: jd ? dt / jd * 100 : 0, 来院: lv, 录单: jd };
 }
 const p1 = half(H1), p2 = half(H2);
+const segLabel = (a, name) => a.length
+  ? `${name} ${a.length} 天（${a[0].date.slice(5)}~${a[a.length - 1].date.slice(5)}）`
+  : `${name} 无数据`;
 $('#halfCards').innerHTML = [
-  ['前 15 天（11/01-11/15）', p1], ['后 15 天（11/16-11/30）', p2]
+  [segLabel(H1, '前半'), p1], [segLabel(H2, '后半'), p2]
 ].map(([t, p]) => `<div class="hcard"><div class="ht">${t}</div>
   <div class="hl"><span>成交</span><b>${p.成交} 人</b></div>
   <div class="hl"><span>业绩</span><b>¥${wan(p.金额)}</b></div>
   <div class="hl"><span>转化率</span><b>${pct(p.转化率, 2)}</b></div></div>`).join('') +
-  `<div class="hcard acc"><div class="ht">后半 vs 前半</div>
+  (H2.length ? `<div class="hcard acc"><div class="ht">后半 vs 前半</div>
   <div class="hl"><span>成交</span><b>${p2.成交 - p1.成交 >= 0 ? '+' : ''}${p2.成交 - p1.成交} 人</b></div>
   <div class="hl"><span>业绩</span><b>${p2.金额 - p1.金额 >= 0 ? '+' : ''}${wan(p2.金额 - p1.金额)}</b></div>
-  <div class="hl"><span>转化率</span><b>${(p2.转化率 - p1.转化率).toFixed(2)}pt</b></div></div>`;
+  <div class="hl"><span>转化率</span><b>${(p2.转化率 - p1.转化率).toFixed(2)}pt</b></div></div>` : '');
+$('#lead6').innerHTML = H2.length
+  ? `前 ${H1.length} 天（${H1[0].date.slice(5)}~${H1[H1.length - 1].date.slice(5)}）vs 后 ${H2.length} 天（${H2[0].date.slice(5)}~${H2[H2.length - 1].date.slice(5)}）：录单 ${money(p1.录单)} → ${money(p2.录单)}（${p1.录单 ? ((p2.录单 - p1.录单) / p1.录单 * 100).toFixed(0) : 0}%），成交 ${p1.成交} → ${p2.成交} 人，转化率 ${pct(p1.转化率, 2)} → ${pct(p2.转化率, 2)}。`
+  : `本次窗口仅 ${T.length} 天，不足以拆前后半段对比。`;
 
 const ma3 = T.map((d, i) => {
   const w = T.slice(Math.max(0, i - 2), i + 1);
@@ -944,11 +953,16 @@ $('#btnCsv').onclick = () => {
 };
 
 /* ================= ⑨ 口径 ================= */
-$('#mtPeriod').textContent = D.period + '（30 天）';
+$('#mtPeriod').textContent = `${D.period}（${T.length} 天）`;
+$('#mtMediaDim').textContent = `${media.length} 个媒介来源，按明细逐条加总，不用报表的「类型汇总行」`;
+$('#mtConsDim').textContent = `${cons.length} 人，公账单独成行`;
+$('#mtQuad').textContent = `录单取 ${media.length} 个媒介的中位数；金额取「有成交的 ${posMedia.length} 个媒介」的中位数（${media.length - posMedia.length} 个零/负额不拉低阈值）`;
+$('#mtMom').textContent = O ? '与上月同名媒介 / 同名咨询师对比；新增媒介无环比' : '本次未传上月数据，不做环比';
+$('#mtSrcPrev').textContent = O ? '上月报告 HTML（仅用于环比）' : '未使用（本月至今口径不做环比）';
 $('#notes').innerHTML = [
   `逐日序列合计（${money(sum(T, '来院_总人数'))} 来院 / ${sum(T, '成交_总人数')} 成交）与 70 媒介加总（${N.来院} / ${N.成交}）不一致：报表口径的逐日序列按「区间内每天的在院人数」统计，媒介明细按「按人去重」统计，<b>本看板以媒介明细为准</b>，趋势图只反映方向。`,
   `新客（首次+二次）来院 ${C['来院_新客']} + 老客 ${C['来院_老客']} = ${C['来院_新客'] + C['来院_老客']}，大于总人数 ${C['来院_总人数']}——同一人当月既算新客又算老客，跨客群重复，属正常。`,
-  `10 月数据仅用于环比，取自另一份报告（68 个媒介 / 14 位咨询师），<b>媒介数不同</b>，总数对比时注意。`,
+  O ? `上月数据仅用于环比，取自另一份报告（${Object.keys(D.prev_media || {}).length} 个媒介 / ${Object.keys(D.prev_cons || {}).length} 位咨询师），<b>媒介数不同</b>，总数对比时注意。` : `本次未传上月数据：KPI 不显示环比、表格不含「上月金额 / 环比」两列。`,
   `负额媒介（${neg.length} 个，合计 ¥${money(sum(neg, '成交总金额'))}）为历史退费冲账，不是当月新增流失；因此「成交金额」是净额 ¥${wan(totalAmt)}，而集中度/帕累托用正业绩 ¥${wan(posTotal)} 作分母——两个数不同是口径差异，不是算错。`,
   ` CPS/成本、投放花费不在本数据内，本看板只做「结果侧」质量分析，不评价性价比。`
 ].map(t => `<li>${t}</li>`).join('');
