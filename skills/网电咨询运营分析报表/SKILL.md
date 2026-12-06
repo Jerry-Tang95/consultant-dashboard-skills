@@ -4,7 +4,7 @@ version: 1.0.0
 author: Hermes Agent + TJL
 license: MIT
 platforms: [windows]
-description: "网电咨询运营分析报表：网电咨询师维度交互式 HTML 看板（含网电/现场双线对照、三方渠道质量看板）"
+description: "网电咨询运营分析报表：网电咨询师维度交互式 HTML 看板（含媒介×咨询师分析、三方渠道质量看板）"
 metadata:
   hermes:
     tags: [crm, dashboard, medical-aesthetics, reporting, net-consultant, windows]
@@ -25,7 +25,7 @@ metadata:
 ## When to Use
 
 - 「出网电的看板」「网电咨询师这个月怎么样」
-- 「网电和现场对比一下」→ ⑥ 双线对照
+- 「网电和现场对比一下」→ 总览的「客群双线」卡（⑥ 现在是媒介分析，不再放双线对照）
 - 「把三方营销那份报告做成看板」「三方媒介质量怎么样」→ 产物二
 - 不要用现场看板的数据回答网电问题，也不要把两份相加；三方是渠道来源维度，同样不与前两条线相加
 
@@ -36,7 +36,7 @@ metadata:
 | 网电全院（总榜/客群/人效/对照） | `netConsultant.rpx` | `netConsultant_arg.rpx` | 无 section（给了也忽略） |
 | 网电科室（整形口径） | `netConsultantLevel1.rpx` | `netConsultantLevel1_arg.rpx` | `section=PLASTIC` |
 | 网电项目级 | `netConsultantLevel2.rpx` | `netConsultantLevel2_arg.rpx` | `section=PLASTIC` + `typename=<GUID>` |
-| **媒介/渠道（第⑥块）** | `netConsultantMediaChannel.rpx` | `netConsultantMediaChannel_arg.rpx` | 无 section，返回全院 16 个一级媒介 |
+| **媒介/渠道（第⑥块）** | `netConsultantMediaChannel.rpx` | `netConsultantMediaChannel_arg.rpx` | 无 section，返回全院 12 个一级媒介 |
 | 对照线（现场） | `fieldConsultant.rpx` | `fieldConsultant_arg.rpx` | 只取合计做并列 |
 
 公共参数：`sdate / edate / ym / years / userid=<你的CRM_USERID> / orgid=100`（见 `scripts/net_fetch.py`）。
