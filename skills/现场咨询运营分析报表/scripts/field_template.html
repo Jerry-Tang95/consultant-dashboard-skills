@@ -243,7 +243,7 @@ details[open] summary:before{content:"▾ "}
     </div>
     <div class="card">
       <h3>成交率 vs 人均消费额</h3>
-      <div class="sub">全院口径 · 气泡大小 = 全院业绩；右上为「又贵又容易成」</div>
+      <div class="sub">全院口径 · 气泡大小 = 全院业绩，只标注业绩前 8 名，其余悬停查看；右上为「又贵又容易成」</div>
       <svg id="chart_scatter" width="100%" height="300"></svg>
     </div>
   </div>
@@ -749,15 +749,36 @@ document.querySelectorAll('#tbl_rank th').forEach(th=>{
   s.appendChild(el('text',{x:(L+R)/2,y:B+38,'text-anchor':'middle','font-size':11.5,fill:C.navy,'font-weight':700},'成交率（%）'));
   s.appendChild(el('text',{x:18,y:(T+B)/2,'font-size':11.5,fill:C.navy,'font-weight':700,transform:`rotate(-90 18 ${(T+B)/2})`,'text-anchor':'middle'},'人均消费额'));
   const maxR=Math.max(...pts.map(p=>p.revenue),1);
-  pts.forEach(p=>{
-    const r=9+17*Math.sqrt(p.revenue/maxR);
-    s.appendChild(el('circle',{cx:X(p.rate),cy:Y(p.avg),r,fill:C.navy2,'fill-opacity':.30,stroke:C.navy2,'stroke-width':1.2}));
-    s.appendChild(el('text',{x:X(p.rate),y:Y(p.avg)-r-5,'text-anchor':'middle','font-size':11.5,'font-weight':600,fill:C.navy},p.name));
+  const draw=pts.map(p=>{const r=9+17*Math.sqrt(p.revenue/maxR);return {name:p.name,rate:p.rate,avg:p.avg,revenue:p.revenue,px:X(p.rate),py:Y(p.avg),r};});
+  const topNames=new Set([...draw].sort((a,b)=>b.revenue-a.revenue).slice(0,8).map(p=>p.name));
+  draw.forEach(p=>{
+    const c=el('circle',{cx:p.px,cy:p.py,r:p.r,fill:C.navy2,'fill-opacity':.30,stroke:C.navy2,'stroke-width':1.2});
+    const t=document.createElementNS('http://www.w3.org/2000/svg','title');
+    t.textContent=p.name+'｜成交率 '+p.rate.toFixed(1)+'%｜人均 '+Math.round(p.avg)+' 元｜业绩 '+Math.round(p.revenue)+' 元';
+    c.appendChild(t); s.appendChild(c);
+  });
+  /* 前 8 名加标签，并做简单避让：不压气泡、不压已放的标签、不出画布 */
+  const boxes=[];
+  const clash=(x,y,w)=>{
+    const l=x-w/2, r=x+w/2, t=y-11, b=y+5;
+    if(l<L+2||r>R-2||t<T+2||b>B-2) return true;
+    if(boxes.some(o=>!(r<o.l||l>o.r||b<o.t||t>o.b))) return true;
+    return draw.some(p=>Math.hypot(p.px-x,p.py-y) < p.r+3);
+  };
+  [...draw].filter(p=>topNames.has(p.name)).sort((a,b)=>b.revenue-a.revenue).forEach(p=>{
+    const w=String(p.name).length*11+6;
+    const cands=[[p.px,p.py-p.r-9],[p.px,p.py+p.r+17],
+                 [p.px-p.r-w/2-7,p.py+4],[p.px+p.r+w/2+7,p.py+4],
+                 [p.px-w/2-6,p.py-p.r-4],[p.px+w/2+6,p.py-p.r-4]];
+    let pos=cands.find(c=>!clash(c[0],c[1],w))||cands[0];
+    boxes.push({l:pos[0]-w/2,r:pos[0]+w/2,t:pos[1]-11,b:pos[1]+5});
+    s.appendChild(el('text',{x:pos[0],y:pos[1],'text-anchor':'middle','font-size':11,'font-weight':700,fill:C.navy,
+      stroke:'#fff','stroke-width':3,'paint-order':'stroke','stroke-linejoin':'round'},String(p.name).split('(')[0]));
   });
   // 均值参考线
   const MR=(DATA.whole_total||{}).rate||D.rate;
   s.appendChild(el('line',{x1:X(MR),y1:T,x2:X(MR),y2:B,stroke:C.gold,'stroke-dasharray':'5 4','stroke-width':1.4}));
-  s.appendChild(el('text',{x:X(MR)+6,y:B-8,'font-size':10.5,fill:C.gold,'font-weight':600},'团队均值 '+MR.toFixed(2)+'%'));
+  s.appendChild(el('text',{x:X(MR)+6,y:T+12,'font-size':10.5,fill:C.gold,'font-weight':600},'团队均值 '+MR.toFixed(2)+'%'));
 })();
 
 /* ---------- 矩阵 ---------- */
