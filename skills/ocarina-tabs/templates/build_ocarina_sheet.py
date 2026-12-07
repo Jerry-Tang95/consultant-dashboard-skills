@@ -62,9 +62,11 @@ FINGER = {
 # 孔位相对坐标来自真实 12 孔陶笛俯视指法图（720×620 画布）：
 # 左手四个孔沿左下到右上的弧线，右手四个孔在另一条弧线，两串不对称。
 FRONT = [
-    ("L1", 168, 272, 23), ("L2", 252, 244, 28), ("L3", 330, 190, 26), ("L4", 396, 130, 23),
-    ("R1", 446, 280, 26), ("R2", 512, 212, 18), ("R3", 578, 148, 22), ("R4", 650, 118, 18),
+    ("L1", 168, 272, 22), ("L2", 252, 244, 22), ("L3", 330, 190, 22), ("L4", 396, 130, 22),
+    ("R1", 446, 280, 22), ("R2", 512, 212, 22), ("R3", 578, 148, 22), ("R4", 650, 118, 22),
 ]
+# 两个小副孔（中指旁），这 5 个音全程松开，但真实乐器上有，必须画出来
+SUBS = [("LS", 278, 300, 9), ("RS", 492, 168, 9)]
 
 THUMB = [("LT", 170, 40), ("RT", 210, 40)]
 
@@ -78,32 +80,34 @@ def note_num(note):
 def ocarina_svg(note, cls="oc", show_thumb=True):
     """完整陶笛俯视图：笛尾尖在右上、笛头圆在左下、吹嘴朝下；孔位沿两条弧线（非对称）。"""
     pressed = FINGER[note]
-    w, h = 720, 668
+    w, h = 720, 600
     p = [f'<svg viewBox="0 0 {w} {h}" class="{cls}">']
     p.append('<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">'
              '<stop offset="0%" stop-color="#F7EAD4"/><stop offset="60%" stop-color="#EBD8B6"/>'
              '<stop offset="100%" stop-color="#DBC29A"/></linearGradient></defs>')
     # 吹嘴（朝下，从笛身左下伸出）
-    p.append('<path d="M292 326 L272 464 Q268 494 300 494 L394 494 Q426 494 422 464 L402 326 Z" '
+    p.append('<path d="M300 340 L284 440 Q280 466 310 466 L386 466 Q416 466 412 440 L396 340 Z" '
              'fill="#E7D3AE" stroke="#B98F52" stroke-width="3"/>')
-    p.append('<path d="M334 356 L352 372 L370 356 Z" fill="#7A5A2A" opacity=".45"/>')
+    p.append('<path d="M338 360 L356 374 L374 360 Z" fill="#7A5A2A" opacity=".45"/>')
     # 笛身：左下圆钝、右上收尖
-    p.append('<path d="M688 74 C 616 36 468 52 348 88 C 226 124 118 174 74 244 '
-             'C 34 308 96 366 190 360 C 296 353 392 330 474 296 '
-             'C 566 258 646 190 688 74 Z" '
+    p.append('<path d="M690 62 C 604 14 446 34 322 78 C 190 124 84 190 56 276 '
+             'C 32 350 108 406 210 392 C 320 377 414 344 496 302 '
+             'C 584 258 660 182 690 62 Z" '
              'fill="url(#g3)" stroke="#B98F52" stroke-width="3.2"/>')
     for name, cx, cy, r in FRONT:
         on = name in pressed
         p.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{r}" ry="{r * 0.92}" '
                  f'fill="{"#6E4E22" if on else "#FFFDF8"}" stroke="#8A6A32" stroke-width="2.2"/>')
+    for name, cx, cy, r in SUBS:
+        p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#FFFDF8" stroke="#8A6A32" stroke-width="1.8"/>')
     if show_thumb:
         # 背面拇指：放在笛嘴下方、单独一块，留足空白避免压到音名
-        p.append('<rect x="252" y="502" width="196" height="82" rx="14" fill="#FBF7F0" '
+        p.append('<rect x="252" y="482" width="196" height="82" rx="14" fill="#FBF7F0" '
                  'stroke="#D9C9AE" stroke-dasharray="5 4"/>')
-        p.append('<text x="350" y="526" text-anchor="middle" font-size="15" fill="#B3AA9C">背面拇指</text>')
+        p.append('<text x="350" y="506" text-anchor="middle" font-size="15" fill="#B3AA9C">背面拇指</text>')
         for name, x in (("LT", 312), ("RT", 388)):
             on = name in pressed
-            p.append(f'<circle cx="{x}" cy="554" r="17" fill="{"#6E4E22" if on else "#FFFDF8"}" '
+            p.append(f'<circle cx="{x}" cy="534" r="17" fill="{"#6E4E22" if on else "#FFFDF8"}" '
                      f'stroke="#8A6A32" stroke-width="2.2"/>')
     p.append("</svg>")
     return "".join(p)
