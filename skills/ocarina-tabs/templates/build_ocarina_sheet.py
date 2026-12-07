@@ -62,11 +62,14 @@ FINGER = {
 # 孔位相对坐标来自真实 12 孔陶笛俯视指法图（720×620 画布）：
 # 左手四个孔沿左下到右上的弧线，右手四个孔在另一条弧线，两串不对称。
 FRONT = [
-    ("L1", 168, 272, 22), ("L2", 252, 244, 22), ("L3", 330, 190, 22), ("L4", 396, 130, 22),
-    ("R1", 446, 280, 22), ("R2", 512, 212, 22), ("R3", 578, 148, 22), ("R4", 650, 118, 22),
+    ("L1", 188, 300, 22), ("L2", 268, 266, 22), ("L3", 348, 232, 22), ("L4", 424, 198, 22),
+    ("R1", 474, 244, 22), ("R2", 546, 208, 22), ("R3", 614, 172, 22), ("R4", 672, 138, 22),
 ]
 # 两个小副孔（中指旁），这 5 个音全程松开，但真实乐器上有，必须画出来
-SUBS = [("LS", 278, 300, 9), ("RS", 492, 168, 9)]
+SUBS = [("LS", 236, 322, 12), ("RS", 506, 172, 12)]
+FINGER_NAME = {"L1": "食", "L2": "中", "L3": "名", "L4": "小",
+               "R1": "食", "R2": "中", "R3": "名", "R4": "小",
+               "LT": "拇", "RT": "拇", "LS": "副", "RS": "副"}
 
 THUMB = [("LT", 170, 40), ("RT", 210, 40)]
 
@@ -98,8 +101,11 @@ def ocarina_svg(note, cls="oc", show_thumb=True):
         on = name in pressed
         p.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{r}" ry="{r * 0.92}" '
                  f'fill="{"#6E4E22" if on else "#FFFDF8"}" stroke="#8A6A32" stroke-width="2.2"/>')
+        p.append(f'<text x="{cx}" y="{cy + 9}" text-anchor="middle" font-size="26" font-weight="700" '
+                 f'fill="{"#FBF3E4" if on else "#8A6A32"}">{FINGER_NAME[name]}</text>')
     for name, cx, cy, r in SUBS:
         p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#FFFDF8" stroke="#8A6A32" stroke-width="1.8"/>')
+        p.append(f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-size="18" fill="#8A6A32">副</text>')
     if show_thumb:
         # 背面拇指：放在笛嘴下方、单独一块，留足空白避免压到音名
         p.append('<rect x="252" y="482" width="196" height="82" rx="14" fill="#FBF7F0" '
@@ -109,6 +115,8 @@ def ocarina_svg(note, cls="oc", show_thumb=True):
             on = name in pressed
             p.append(f'<circle cx="{x}" cy="534" r="17" fill="{"#6E4E22" if on else "#FFFDF8"}" '
                      f'stroke="#8A6A32" stroke-width="2.2"/>')
+            p.append(f'<text x="{x}" y="544" text-anchor="middle" font-size="26" font-weight="700" '
+                     f'fill="{"#FBF3E4" if on else "#8A6A32"}">拇</text>')
     p.append("</svg>")
     return "".join(p)
 
@@ -169,8 +177,8 @@ def build():
   .en{{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}}
   .lv{{float:right;font-size:10.5px;background:#F2EDE4;color:#8A7A5E;border-radius:20px;padding:2px 9px;font-weight:400}}
   .tabs{{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 8px}}
-  .tab{{text-align:center;width:116px}}
-  .oc.mini{{max-width:110px}}
+  .tab{{text-align:center;width:196px}}
+  .oc.mini{{max-width:188px}}
   .tn{{font-size:12px;font-weight:700;margin-top:-4px}}
   .tm{{font-size:13px;color:#8A6A32;font-weight:700}}
   .hi{{position:relative;display:inline-block;padding-top:6px}}
