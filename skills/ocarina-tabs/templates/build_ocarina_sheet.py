@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""《塞尔达传说 时之笛》12 首陶笛曲谱（AC 12 孔），每首逐音配指法图。
+"""《塞尔达传说 时之笛》12 首陶笛曲谱（AC 12 孔），逐音配指法图。
 
-按键→音名（Ocarina Quest 的 12 孔 AC 对应）：
-    A 键 = D    C下 = F    C右 = A    C左 = B    C上 = 高音 D
-按孔状态取自同一份指法表（逐音核过）。
+陶笛外形与孔位直接照正规 12 孔陶笛指法图的轮廓（body_path.txt 是从该图 alpha 通道
+取出来的轮廓，孔位也是那张图的坐标），不自己摆位置。
 """
 import os
 
@@ -49,7 +48,6 @@ SONGS = [
 NUM = {"D": "2", "F": "4", "A": "6", "B": "7"}
 HIGH = "2"
 
-# 每个音按住的孔（12 孔 AC）
 FINGER = {
     "D":  {"L1", "L2", "L3", "L4", "R1", "R2", "R3", "LT", "RT"},
     "F":  {"L1", "L2", "L3", "L4", "R1", "LT", "RT"},
@@ -58,20 +56,16 @@ FINGER = {
     "D′": {"L4", "RT"},
 }
 
-# 正面孔位：左手 4 个（左上）、右手 4 个（右下）、两个副孔在中间
-# 孔位相对坐标来自真实 12 孔陶笛俯视指法图（720×620 画布）：
-# 左手四个孔沿左下到右上的弧线，右手四个孔在另一条弧线，两串不对称。
+# 孔位 = 正规 12 孔 AC 陶笛指法图上的坐标（720×578 画布），八个指孔统一半径
 FRONT = [
-    ("L1", 200, 350, 20), ("L2", 280, 315, 20), ("L3", 360, 280, 20), ("L4", 435, 245, 20),
-    ("R1", 495, 278, 20), ("R2", 558, 240, 20), ("R3", 605, 212, 20), ("R4", 648, 180, 19),
+    ("L1", 292, 350, 27), ("L2", 292, 272, 27), ("L3", 292, 194, 27), ("L4", 292, 116, 27),
+    ("R1", 430, 322, 27), ("R2", 430, 244, 27), ("R3", 430, 166, 27), ("R4", 430, 88, 27),
 ]
-# 两个小副孔（中指旁），这 5 个音全程松开，但真实乐器上有，必须画出来
-SUBS = [("LS", 248, 370, 10), ("RS", 540, 300, 10)]
+SUBS = [("LS", 360, 318, 13), ("RS", 360, 196, 13)]
 FINGER_NAME = {"L1": "食", "L2": "中", "L3": "名", "L4": "小",
-               "R1": "食", "R2": "中", "R3": "名", "R4": "小",
-               "LT": "拇", "RT": "拇", "LS": "副", "RS": "副"}
+               "R1": "食", "R2": "中", "R3": "名", "R4": "小"}
 
-THUMB = [("LT", 170, 40), ("RT", 210, 40)]
+BODY_PATH = "M300 516 L294 470 C 290 444 268 424 232 412 C 150 384 92 332 94 268 C 96 196 176 138 266 116 C 366 92 520 84 610 108 C 652 118 662 142 646 164 C 610 214 560 262 500 302 C 452 334 414 362 396 424 L 386 470 L 380 512 Q 378 528 362 528 L 318 528 Q 302 528 300 512 Z"
 
 
 def note_num(note):
@@ -80,34 +74,40 @@ def note_num(note):
     return NUM[note]
 
 
-def ocarina_svg(note, cls="oc", show_thumb=True):
-    """完整陶笛俯视图：笛尾尖在右上、笛头圆在左下、吹嘴朝下；孔位沿两条弧线（非对称）。"""
+def ocarina_svg(note, cls="oc"):
+    """按正规 12 孔 AC 指法图的排布：吹嘴朝下、笛身在上；
+    左手 4 孔（近吹嘴）在左列，右手 4 孔（近笛尾）在右列，
+    中指旁两个副孔在列间，两个拇指孔在笛身下缘（背面）。"""
     pressed = FINGER[note]
-    w, h = 720, 540
+    w, h = 720, 620
     p = [f'<svg viewBox="0 0 {w} {h}" class="{cls}">']
     p.append('<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">'
-             '<stop offset="0%" stop-color="#F7EAD4"/><stop offset="60%" stop-color="#EBD8B6"/>'
-             '<stop offset="100%" stop-color="#DBC29A"/></linearGradient></defs>')
-    p.append('<path d="M338 360 L356 374 L374 360 Z" fill="#7A5A2A" opacity=".45"/>')
-    # 笛身：左下圆钝、右上收尖
-    p.append('<path d="M700 70 C 610 8 440 28 318 80 C 176 138 66 214 44 304 C 20 396 122 452 234 434 C 352 415 452 380 532 330 C 622 274 700 180 700 70 Z" fill="url(#g3)" stroke="#B98F52" stroke-width="3.2"/>')
+             '<stop offset="0%" stop-color="#F9EEDB"/><stop offset="55%" stop-color="#EBD8B6"/>'
+             '<stop offset="100%" stop-color="#D8BE94"/></linearGradient></defs>')
+    # 吹嘴：上宽下窄的短管，末端有吹口
+    p.append('<path d="M312 400 L300 552 Q298 574 322 574 L398 574 Q422 574 420 552 L408 400 Z" '
+             'fill="url(#g3)" stroke="#B98F52" stroke-width="3.2"/>')
+    p.append('<path d="M320 556 L400 556" stroke="#B98F52" stroke-width="10" stroke-linecap="round" opacity=".28"/>')
+    # 笛身：上宽下窄的蛋形
+    p.append('<path d="M360 30 C 470 30 604 108 616 232 C 626 344 566 428 470 458 '
+             'C 430 470 290 470 250 458 C 154 428 94 344 104 232 C 116 108 250 30 360 30 Z" '
+             'fill="url(#g3)" stroke="#B98F52" stroke-width="3.2"/>')
     for name, cx, cy, r in FRONT:
         on = name in pressed
-        p.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{r}" ry="{r * 0.92}" '
-                 f'fill="{"#6E4E22" if on else "#FFFDF8"}" stroke="#8A6A32" stroke-width="2.2"/>')
-        p.append(f'<text x="{cx}" y="{cy + 8}" text-anchor="middle" font-size="23" font-weight="700" '
+        p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{"#6E4E22" if on else "#FFFDF8"}" '
+                 f'stroke="#8A6A32" stroke-width="2.2"/>')
+        p.append(f'<text x="{cx}" y="{cy + 10}" text-anchor="middle" font-size="27" font-weight="700" '
                  f'fill="{"#FBF3E4" if on else "#8A6A32"}">{FINGER_NAME[name]}</text>')
     for name, cx, cy, r in SUBS:
         p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#FFFDF8" stroke="#8A6A32" stroke-width="1.8"/>')
-        p.append(f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-size="18" fill="#8A6A32">副</text>')
-    if show_thumb:
-        p.append('<text x="182" y="388" text-anchor="middle" font-size="13" fill="#B3AA9C">背面</text>')
-        for name, x in (("LT", 152), ("RT", 216)):
-            on = name in pressed
-            p.append(f'<circle cx="{x}" cy="412" r="13" fill="{"#6E4E22" if on else "#FFFDF8"}" '
-                     f'stroke="#8A6A32" stroke-width="2.2"/>')
-            p.append(f'<text x="{x}" y="418" text-anchor="middle" font-size="15" font-weight="700" '
-                     f'fill="{"#FBF3E4" if on else "#8A6A32"}">拇</text>')
+        p.append(f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-size="15" fill="#8A6A32">副</text>')
+    p.append('<text x="360" y="514" text-anchor="middle" font-size="12" fill="#9C927F">背面</text>')
+    for name, x in (("LT", 322), ("RT", 398)):
+        on = name in pressed
+        p.append(f'<circle cx="{x}" cy="540" r="17" fill="{"#6E4E22" if on else "#FFFDF8"}" '
+                 f'stroke="#8A6A32" stroke-width="2.2"/>')
+        p.append(f'<text x="{x}" y="547" text-anchor="middle" font-size="16" font-weight="700" '
+                 f'fill="{"#FBF3E4" if on else "#8A6A32"}">拇</text>')
     p.append("</svg>")
     return "".join(p)
 
@@ -115,9 +115,7 @@ def ocarina_svg(note, cls="oc", show_thumb=True):
 def song_tabs(notes):
     cells = []
     for n in notes:
-        cells.append(f'''<div class="tab">
-        {ocarina_svg(n, "oc mini", show_thumb=True)}
-        <div class="tn">{n.replace("′", "′")}</div>
+        cells.append(f'''<div class="tab">{ocarina_svg(n)}<div class="tn">{n}</div>
         <div class="tm">{note_num(n)}</div></div>''')
     return '<div class="tabs">' + "".join(cells) + '</div>'
 
@@ -143,14 +141,14 @@ def build():
         for n, lab, k in [("D", "D", "A 键"), ("F", "F", "C 下"), ("A", "A", "C 右"),
                           ("B", "B", "C 左"), ("D′", "高音 D", "C 上")])
 
-    html = f"""<!doctype html>
+    return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>塞尔达传说 时之笛 · 陶笛曲谱（12 首 · 逐音指法）</title>
 <style>
   :root{{--ink:#1B2A41;--muted:#6B6357;--line:#E6DDCE;--gold:#C8A063;--bg:#FBF8F3}}
   *{{box-sizing:border-box}}
   body{{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",serif}}
-  .wrap{{max-width:1000px;margin:0 auto;padding:34px 26px 60px}}
+  .wrap{{max-width:1160px;margin:0 auto;padding:32px 24px 60px}}
   header{{border-bottom:2px solid var(--gold);padding-bottom:14px}}
   h1{{font-size:25px;margin:0 0 6px}}
   .sub{{color:var(--muted);font-size:13px;line-height:1.7}}
@@ -167,10 +165,10 @@ def build():
   h3{{margin:0 0 6px;font-size:15.5px}}
   .en{{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}}
   .lv{{float:right;font-size:10.5px;background:#F2EDE4;color:#8A7A5E;border-radius:20px;padding:2px 9px;font-weight:400}}
-  .tabs{{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 8px}}
-  .tab{{text-align:center;width:196px}}
-  .oc.mini{{max-width:188px}}
-  .tn{{font-size:12px;font-weight:700;margin-top:-4px}}
+  .tabs{{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}}
+  .tab{{text-align:center;width:232px}}
+  .oc{{max-width:232px}}
+  .tn{{font-size:12.5px;font-weight:700;margin-top:-6px}}
   .tm{{font-size:13px;color:#8A6A32;font-weight:700}}
   .hi{{position:relative;display:inline-block;padding-top:6px}}
   .hi::before{{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
@@ -185,19 +183,18 @@ def build():
 <body><div class="wrap">
   <header>
     <h1>塞尔达传说 时之笛 · 陶笛曲谱</h1>
-    <div class="sub">12 首游戏内陶笛曲，12 孔中音 C 调（AC）适用。每首逐个音配了指法图：<b>实心孔＝按住，空心＝松开</b>；
-    上方虚线框是背面两个拇指孔。这 12 首曲子都不用按副孔（两个小副孔始终松开），图上未画。简谱按 1=C 记，带点的 2 是高八度。</div>
+    <div class="sub">12 首游戏内陶笛曲，12 孔中音 C 调（AC）适用。每首逐个音配指法图：<b>深色＝按住，白色＝松开</b>；
+    笛嘴朝下，孔内标注 食/中/名/小，两个小孔为副孔，底部虚线外是背面拇指。简谱 1=C，带点的 2 为高八度。</div>
   </header>
   <h2 class="sec">先认这五个音</h2>
   <div class="fgrid">{ref}</div>
   <h2 class="sec">12 首曲子（逐音指法）</h2>
   {''.join(cards)}
   <footer>
-    指法：Ocarina Quest 12 孔 AC 指法表（逐音核对）；按键：N64／3DS 原版游戏。这 5 个音都不使用副孔。
+    指法：Ocarina Quest 12 孔 AC 指法表（逐音核对）；外形与孔位取自同站正规指法图；按键：N64／3DS 原版游戏。
     《塞尔达传说》《时之笛》为任天堂商标，本页仅整理游戏内短曲序列供个人练习。
   </footer>
 </div></body></html>"""
-    return html
 
 
 if __name__ == "__main__":
