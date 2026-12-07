@@ -93,12 +93,13 @@ def ocarina_svg(note, cls="oc"):
     for name, cx, cy, r in SUBS:
         p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#FFFDF8" stroke="#8A6A32" stroke-width="1.8"/>')
         p.append(f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-size="14" fill="#8A6A32">副</text>')
-    for name, x in (("LT", 288), ("RT", 344)):
+    for name, x in (("LT", 238), ("RT", 368)):
         on = name in pressed
-        p.append(f'<circle cx="{x}" cy="500" r="15" fill="{"#6E4E22" if on else "#FFFDF8"}" '
-                 f'stroke="#8A6A32" stroke-width="2"/>')
-        p.append(f'<text x="{x}" y="506" text-anchor="middle" font-size="14" font-weight="700" '
+        p.append(f'<circle cx="{x}" cy="338" r="31" fill="{"#6E4E22" if on else "#FFFDF8"}" '
+                 f'stroke="#8A6A32" stroke-width="2.2"/>')
+        p.append(f'<text x="{x}" y="348" text-anchor="middle" font-size="26" font-weight="700" '
                  f'fill="{"#FBF3E4" if on else "#8A6A32"}">拇</text>')
+    p.append('<text x="303" y="400" text-anchor="middle" font-size="12" fill="#9C927F">背面</text>')
     p.append("</svg>")
     return "".join(p)
 
