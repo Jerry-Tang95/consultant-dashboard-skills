@@ -50,7 +50,7 @@ for i in range(len(M)):
     name, emp = PERSON.match(who).groups()
     v = [nb.num(x) for x in M[i][:22]] + [0] * 22
     rows.append({
-        "type": cur_type, "source": cur_src, "name": name, "emp": emp,
+        "type": cur_type, "source": (cur_src or "").strip() or "未填写", "name": name, "emp": emp,
         "apply": int(v[0]), "appoint": int(v[1]), "first_appoint": int(v[3]),
         "visits_first": int(v[4]), "visits_second": int(v[5]), "visits_new": int(v[6]),
         "visits_old": int(v[7]), "visits": int(v[8]),

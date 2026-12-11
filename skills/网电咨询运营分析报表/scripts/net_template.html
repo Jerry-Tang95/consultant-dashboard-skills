@@ -668,14 +668,24 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     const ranked=[...DATA.consultants].sort((a,b)=>b.whole.revenue-a.whole.revenue);
     const top4=ranked.slice(0,4).reduce((x,c)=>x+c.whole.revenue,0);
     const zero=C.filter(c=>c.whole.revenue<=0);
+    const H=DATA.whole_hist||{months:[],total:[]};
+    const rates=(H.total||[]).map(t=>t.rate), dealsH=(H.total||[]).map(t=>t.deals);
+    const dRate=rates.length>1?rates[rates.length-1]-rates[rates.length-2]:0;
+    const dDeal=dealsH.length>1?dealsH[dealsH.length-1]-dealsH[dealsH.length-2]:0;
+    const dAvg=pct(cur.avg,prev.avg);
+    const zeroTxt=zero.length
+      ? '<b>'+zero.length+' 人</b>零业绩（'+zero.map(c=>c.name).join('、')+'）。'
+      : '<b>无零业绩</b>，全部真人都有产出。';
     const R=[
-      ['h','转化率连续两个月下滑',
-       '65.45% → 64.76% → <b>61.36%</b>，两个月掉 <b>4.09pt</b>；成交从 521 单降到 378 单。','趋势'],
-      ['h','客单价拖累',
-       '人均 <b>'+fmt(cur.avg)+' 元</b>，环比 <b style="color:#B4552D">'+pct(cur.avg,prev.avg).toFixed(1)+'%</b>，单这一项 <b style="color:#B4552D">'+fmt(Math.round(ea))+' 元</b>。','已量化'],
+      [dRate<0?'h':'m',(dRate<0?'转化率下滑':'转化率回升'),
+       rates.map(r=>r.toFixed(2)+'%').join(' → ')+'，'+(dRate<0?'掉':'涨')+' <b>'+
+       Math.abs(dRate).toFixed(2)+'pt</b>；成交 '+dealsH.join(' → ')+' 单（'+
+       (dDeal>=0?'+':'')+dDeal+'）。','趋势'],
+      [dAvg<0?'h':'m',(dAvg<0?'客单价拖累':'客单价拉动'),
+       '人均 <b>'+fmt(cur.avg)+' 元</b>，较上期 <b style="color:'+(dAvg>=0?'#2E7D5B':'#B4552D')+'">'+
+       (dAvg>=0?'+':'')+dAvg.toFixed(1)+'%</b>，这一项 '+(ea>=0?'+':'')+fmt(Math.round(ea))+' 元。','已量化'],
       ['m','业绩集中在少数人',
-       '前 4 人占 <b>'+(top4/DATA.whole_total.revenue*100).toFixed(1)+'%</b>；'+
-       '<b>'+zero.length+' 人</b>零业绩（'+zero.map(c=>c.name).join('、')+'）。','结构'],
+       '前 4 人占 <b>'+(top4/DATA.whole_total.revenue*100).toFixed(1)+'%</b>；'+zeroTxt,'结构'],
       ['m','公账占比不低',
        '<b>网电公账</b> '+money((DATA.consultants.find(c=>c.name==='网电公账')||{whole:{}}).whole.revenue||0)+
        '，占全院 <b>'+(((DATA.consultants.find(c=>c.name==='网电公账')||{whole:{}}).whole.revenue||0)/DATA.whole_total.revenue*100).toFixed(1)+'%</b>，未归属到人。','口径'],
@@ -711,13 +721,16 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
       : '<div class="ins"><b>成交率 '+cur.rate.toFixed(2)+'%</b><p>现场线本月未出数，双线对比暂缺；较上期 '+
         (cur.rate-prev.rate>=0?'+':'')+(cur.rate-prev.rate).toFixed(2)+'pt，人均 '+fmt(cur.avg)+' 元（上期 '+fmt(prev.avg)+'）。</p></div>')+
     '<div class="ins"><b>集中度风险</b><p>前 4 人 <span class="hl">'+(top4/WTR*100).toFixed(1)+
-      '%</span>，'+DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length+' 人零业绩。'+
-      '人手不少，产出压在少数人身上。</p></div>';
+      '%</span>，'+(DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length
+        ? DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length+' 人零业绩。'
+        : '无人零业绩。')+
+      '产出压在少数人身上，要防单点依赖。</p></div>';
 
   document.getElementById('insights').insertAdjacentHTML('beforeend',
     '<div class="ins" style="grid-column:1/-1;background:#FBF8F3;border-left-color:#C8A063">'+
     '<b>本月四条动作</b><p>① 成交率 <b>'+prev.rate.toFixed(2)+'% → '+cur.rate.toFixed(2)+'%</b>（'+
-      ((cur.rate-prev.rate)>=0?'+':'')+(cur.rate-prev.rate).toFixed(2)+'pt），拆到人看是谁在掉；'+
+      ((cur.rate-prev.rate)>=0?'+':'')+(cur.rate-prev.rate).toFixed(2)+'pt），'+
+      ((cur.rate-prev.rate)>=0?'看是谁在拉，把做法固化':'拆到人看是谁在掉')+'；'+
     '② 人均 '+fmt(prev.avg)+' → '+fmt(cur.avg)+' 元，核对<b>正颌/颌面</b>大项目是否被小项目替换；'+
     '③ <b>零业绩 '+DATA.consultants.filter(c=>c.isReal&&c.whole.revenue<=0).length+' 人</b>定跟进名单；'+
     '④ 与现场对齐<b>重复记账</b>口径，会上只讲一条线的故事一次。</p></div>');
