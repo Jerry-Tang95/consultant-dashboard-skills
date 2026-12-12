@@ -53,6 +53,7 @@ h2 .badge{font-size:11px;font-weight:700;color:#fff;background:var(--navy2);padd
 .insights{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .ins{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px}
 .ins b{display:block;font-size:13px;color:var(--navy);margin-bottom:6px}
+.ins p b{display:inline;font-size:inherit;color:var(--navy);margin:0 1px;font-weight:600;letter-spacing:0}
 .ins p{font-size:12.5px;color:#4B5D6C;line-height:1.65}
 .ins .hl{color:var(--red);font-weight:700}
 
@@ -165,6 +166,7 @@ details[open] summary:before{content:"▾ "}
   <div class="brand"><b>现场咨询运营看板</b><span>{{YM_CN}} · 现场咨询师</span></div>
   <nav class="nav" id="nav">
     <a href="#overview" class="on"><span class="ic">◈</span><span>总览</span></a>
+    <a href="#plastic"><span class="ic">◆</span><span>整形总览</span></a>
     <a href="#ranking"><span class="ic">①</span><span>咨询师总榜</span></a>
     <a href="#cohort"><span class="ic">②</span><span>客群结构</span></a>
     <a href="#matrix"><span class="ic">③</span><span>项目 × 人 矩阵</span></a>
@@ -228,6 +230,34 @@ details[open] summary:before{content:"▾ "}
   </div>
 
   <div class="insights" id="insights"></div>
+</section>
+
+<!-- 1.5 整形总览 -->
+<section id="plastic">
+  <h2>整形总览 <span class="badge">整形科口径</span></h2>
+  <div class="lead">只算整形科这一条线：来院、成交、业绩，以及三个项目的钱是怎么分的。和全院分开看，避免被皮肤、无创的客流稀释。</div>
+  <div class="rule"></div>
+
+  <div class="kpis" id="pl_kpis"></div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>环比归因 · {{PREV_M_CN}} 月 → {{M_CN}} 月</h3>
+      <div class="sub">业绩 = 来院量 × 成交率 × 客单价，看整形这一条线是谁拉的、谁拖的</div>
+      <div id="pl_water"></div>
+    </div>
+    <div class="card">
+      <h3>整形占全院多少</h3>
+      <div class="sub">{{M_CN}} 月 · 整形口径 ÷ 全院口径</div>
+      <div id="pl_share"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>三个项目的钱怎么分</h3>
+    <div class="sub">颌面 / 正颌 / 正畸，外加三个项目之外的整形单；条形长度按成交金额</div>
+    <div id="pl_proj"></div>
+  </div>
 </section>
 
 <!-- 2 总榜 -->
@@ -531,8 +561,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     el.innerHTML=g;
     document.getElementById('wf_sub').innerHTML='业绩 = 来院量 × 成交率 × 客单价。本月业绩 <b>'+money(cur.revenue)+
       '</b>，环比 <b style="color:'+(diff>=0?'#2E7D5B':'#B4552D')+'">'+(diff>=0?'+':'')+fmt(diff)+' 元</b>；'+
-      '客流拉 <b style="color:#2E7D5B">+'+fmt(Math.round(ev))+'</b>，转化拉 <b style="color:#2E7D5B">+'+fmt(Math.round(er))+
-      '</b>，客单拖 <b style="color:#B4552D">'+fmt(Math.round(ea))+'</b>。';
+      (ev>=0?'客流拉 ':'客流拖 ')+'<b style="color:'+(ev>=0?'#2E7D5B':'#B4552D')+'">'+(ev>=0?'+':'')+fmt(Math.round(ev))+'</b>，'+
+      (er>=0?'转化拉 ':'转化拖 ')+'<b style="color:'+(er>=0?'#2E7D5B':'#B4552D')+'">'+(er>=0?'+':'')+fmt(Math.round(er))+'</b>，'+
+      (ea>=0?'客单拉 ':'客单拖 ')+'<b style="color:'+(ea>=0?'#2E7D5B':'#B4552D')+'">'+(ea>=0?'+':'')+fmt(Math.round(ea))+'</b>。';
   })();
 
   /* ---- 三个月趋势 ---- */
@@ -589,7 +620,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   /* ---- 客群对比 ---- */
   (function(){
     const CH=DATA.whole_cohort_hist||{};
-    const a=CH['2026-10']||{}, b=CH['2026-11']||{};
+    const _k=Object.keys(CH).sort();
+    const a=CH[_k[_k.length-2]]||{}, b=CH[_k[_k.length-1]]||{};
     const G=['新客首次','新客二次','新客','老客'];
     const mx=Math.max(...G.map(g=>((b[g]||{}).revenue)||0),1);
     document.getElementById('cohort_cmp').innerHTML=G.map(g=>{
@@ -610,7 +642,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     const mx=Math.max(...rows.map(r=>r.revenue),1);
     document.getElementById('media_top').innerHTML=rows.map(r=>
       '<div class="crow" style="grid-template-columns:92px 1fr 74px 52px 56px">'+
-      '<div class="g" style="font-size:12px">'+r.l1+'</div>'+
+      '<div class="g" style="font-size:12px">'+(r.name||r.l1||'—')+'</div>'+
       '<div class="track"><i style="width:'+(r.revenue/mx*100).toFixed(1)+'%"></i></div>'+
       '<div class="n">'+money(r.revenue)+'</div>'+
       '<div class="d">'+r.rate.toFixed(1)+'%</div>'+
@@ -621,6 +653,65 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   document.getElementById('risks').innerHTML = DATA.risk_html || '';
   document.getElementById('insights').innerHTML = DATA.insights_html || '';
 
+})();
+
+/* ---------- 整形总览 ---------- */
+(function(){
+  const PH=(DATA.dept_hist||{}).PLASTIC||[];
+  const cur=PH[PH.length-1]||DATA.dept, prev=PH[PH.length-2]||cur;
+  const W=DATA.whole_total||{}, P=DATA.project_totals||{};
+  const sg=v=>(v>=0?'▲':'▼'), cl=v=>v>=0?'good':'bad', pc=(a,b)=>b?(a-b)/b*100:0;
+
+  const kpis=[
+    ['来院量', fmt(cur.visits),'人次', fmt(prev.visits), sg(pc(cur.visits,prev.visits))+' '+Math.abs(pc(cur.visits,prev.visits)).toFixed(1)+'%', cl(pc(cur.visits,prev.visits)),0],
+    ['成交量', fmt(cur.deals),'单', fmt(prev.deals), sg(pc(cur.deals,prev.deals))+' '+Math.abs(pc(cur.deals,prev.deals)).toFixed(1)+'%', cl(pc(cur.deals,prev.deals)),1],
+    ['成交率', cur.rate.toFixed(2),'%', prev.rate+'%', sg(cur.rate-prev.rate)+' '+Math.abs(cur.rate-prev.rate).toFixed(2)+'pt', cl(cur.rate-prev.rate),0],
+    ['业绩', money(cur.revenue),'元', money(prev.revenue), sg(pc(cur.revenue,prev.revenue))+' '+Math.abs(pc(cur.revenue,prev.revenue)).toFixed(1)+'%', cl(pc(cur.revenue,prev.revenue)),1],
+    ['人均', fmt(cur.avg),'元', fmt(prev.avg), sg(pc(cur.avg,prev.avg))+' '+Math.abs(pc(cur.avg,prev.avg)).toFixed(1)+'%', cl(pc(cur.avg,prev.avg)),0],
+  ];
+  document.getElementById('pl_kpis').innerHTML=kpis.map(k=>
+    '<div class="kpi'+(k[6]?' hl':'')+'"><div class="k">'+k[0]+'</div>'+
+    '<div class="v">'+k[1]+'<small>'+k[2]+'</small></div>'+
+    '<div class="s">上月 '+k[3]+'</div>'+
+    '<div class="mom '+k[5]+'">'+k[4]+' <span style="font-weight:600;opacity:.75">较上月</span></div></div>').join('');
+
+  const r0=prev.deals/prev.visits, r1=cur.deals/cur.visits;
+  const a0=prev.revenue/prev.deals, a1=cur.revenue/cur.deals;
+  const ev=(cur.visits-prev.visits)*r0*a0, er=cur.visits*(r1-r0)*a0, ea=cur.visits*r1*(a1-a0);
+  const tot=cur.revenue-prev.revenue;
+  const parts=[['客流',ev],['转化',er],['客单价',ea],['合计',tot]];
+  const mx=Math.max(...parts.map(p=>Math.abs(p[1])),1);
+  document.getElementById('pl_water').innerHTML=parts.map(p=>
+    '<div class="drow"><div class="nm">'+p[0]+'</div>'+
+    '<div class="bw"><i style="width:'+(Math.abs(p[1])/mx*100).toFixed(1)+'%;background:'+(p[1]>=0?'#2E7355':'#A63D4E')+'"></i></div>'+
+    '<div class="vv">'+(p[1]>=0?'+':'')+money(p[1])+'</div></div>').join('')+
+    '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">上月 '+money(prev.revenue)+
+    ' → 本月 '+money(cur.revenue)+'，差额 '+(tot>=0?'+':'')+money(tot)+' 元。</div>';
+
+  const shares=[['来院',cur.visits,W.visits],['成交',cur.deals,W.deals],['业绩',cur.revenue,W.revenue]];
+  document.getElementById('pl_share').innerHTML=shares.map(s=>{
+    const r=s[2]? s[1]/s[2]*100 : 0;
+    return '<div class="drow"><div class="nm">'+s[0]+'</div>'+
+      '<div class="bw"><i style="width:'+Math.min(r,100).toFixed(1)+'%"></i></div>'+
+      '<div class="vv">'+r.toFixed(1)+'%</div>'+
+      '<div class="dl" style="width:104px;color:var(--muted)">'+fmt(s[1])+' / '+fmt(s[2])+'</div></div>';
+  }).join('')+
+    '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">分母是全院口径；剩下的部分在皮肤、无创、口腔三条线。</div>';
+
+  let ps=Object.entries(P).map(([n,v])=>[n,v.revenue,v.visits,v.deals,v.rate]);
+  const oth={v:cur.visits-ps.reduce((s,x)=>s+x[2],0), d:cur.deals-ps.reduce((s,x)=>s+x[3],0),
+             r:cur.revenue-ps.reduce((s,x)=>s+x[1],0)};
+  ps.push(['整形其他', oth.r, oth.v, oth.d, oth.v? oth.d/oth.v*100 : 0]);
+  ps.sort((a,b)=>b[1]-a[1]);
+  const mxp=Math.max(...ps.map(x=>Math.abs(x[1])),1);
+  document.getElementById('pl_proj').innerHTML=ps.map(x=>
+    '<div class="drow"><div class="nm" style="width:64px">'+x[0]+'</div>'+
+    '<div class="bw"><i style="width:'+(Math.abs(x[1])/mxp*100).toFixed(1)+'%;background:'+
+      (x[1]<0?'#A63D4E':'linear-gradient(90deg,#C8A063,#E0C08A)')+'"></i></div>'+
+    '<div class="vv">'+money(x[1])+'</div>'+
+    '<div class="dl" style="width:132px;color:var(--muted)">'+x[2]+' 来院 / '+x[3]+' 成交 / '+x[4].toFixed(1)+'%</div></div>').join('')+
+    '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">四项相加 = 整形合计 '+money(cur.revenue)+
+    ' 元。红色为退款冲账，不代表当月新增流失。客群拆分见 ② 客群结构（整形口径）。</div>';
 })();
 
 /* ---------- 总榜 ---------- */
