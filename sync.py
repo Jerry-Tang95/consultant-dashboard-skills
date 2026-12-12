@@ -23,7 +23,11 @@ def default_dest():
 
 
 def digest(root):
-    """目录内所有文件的 sha256，按相对路径排序。"""
+    """目录内所有文件的 sha256，按相对路径排序。
+
+    哈希前把 CRLF 统一成 LF：git 检出会按 autocrlf 转换行尾，
+    直接按原始字节比会把「只是换行符不同」误报成内容不一致。
+    """
     out = {}
     for dp, dn, fn in os.walk(root):
         dn[:] = [d for d in dn if d not in SKIP]
@@ -32,7 +36,8 @@ def digest(root):
                 continue
             p = os.path.join(dp, f)
             rel = os.path.relpath(p, root).replace("\\", "/")
-            out[rel] = hashlib.sha256(open(p, "rb").read()).hexdigest()[:16]
+            raw = open(p, "rb").read().replace(b"\r\n", b"\n")
+            out[rel] = hashlib.sha256(raw).hexdigest()[:16]
     return out
 
 
