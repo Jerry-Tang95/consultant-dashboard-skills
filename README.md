@@ -63,7 +63,7 @@ cp -r skills/* ~/.hermes/skills/productivity/
   "host": "10.0.0.10:8080",
   "userid": "你的32位USERID",
   "out_dir": "/path/to/output",
-  "ym": "2026-11"
+  "ym": ""
 }
 ```
 
@@ -72,7 +72,7 @@ cp -r skills/* ~/.hermes/skills/productivity/
 | `host` | CRM 主机:端口，不要带 `http://` |
 | `userid` | 登录 CRM 后，任意报表页地址栏里 `userid=` 后面那串 32 位大写十六进制 |
 | `out_dir` | 产物目录（会写入 json / html） |
-| `ym` | 报表月份，`YYYY-MM` |
+| `ym` | 报表月份，`YYYY-MM`；留空自动使用北京时间最近完整业务日所在月 |
 
 也可以用环境变量覆盖：`GD_CRM_HOST`、`GD_CRM_USERID`、`GD_CRM_OUT`、`GD_CRM_YM`、`GD_CRM_CONFIG`（自定义配置文件路径）。
 
@@ -108,15 +108,31 @@ cd skills/网电咨询运营分析报表/scripts
 
 python net_fetch.py        # 全院表 + 整形科室 + 4 板块 Level2
 python net_dept.py         # Level1/Level2 解析
-python net_hist.py         # 前两个月合计（做环比）
-python net_media_dim.py    # 媒介 × 咨询师（需先跑 net_media_med，见 SKILL.md）
+python net_hist.py         # 按目标月份动态抓历史：满月三期，月中两期同期
+python net_media_dim.py    # 媒介 × 咨询师（需先抓 net_media_med 并带 range，或使用 --source-start/--source-end）
 python net_build_data.py   # 汇总成 net_dashboard_data.json
+python net_media_build.py  # 将已校验同期区间的媒介数据注入看板
 python build_net_dashboard.py
 ```
 
 产物：`<out_dir>/网电咨询运营看板_2026-11.html`
 
-> 若已跑过现场线，网电看板会自动带上「网电 vs 现场」的对照数字；没跑过也能正常生成，只是对照处留空。
+> 仅当现场和网电的实际统计区间完全一致时，才展示「网电 vs 现场」；没有或过期的现场数据不参与比较。
+
+---
+
+## 日期口径和升级（跨月/跨年）
+
+- 所有日期计算统一使用北京时间 UTC+08:00，与电脑或服务器本地时区无关。
+- 未指定月份时，默认昨天所在月份；例：2027-01-01 默认统计 2026-12-01 ~ 2026-12-31。显式指定 `GD_CRM_YM=2027-01` 或 `--ym 2027-01` 时，当天暂无完整业务日，脚本停止且不发起 CRM 查询。定时任务须检查退出码，不得继续发送上次产物。
+- 历史月份按真实整月；未结月只统计至昨天。完整月的趋势比较三个完整月，部分月份与上月同日对比（上月较短时截到其月末，具体日期写在看板）。
+- `*_mtd.py` 的 `--ed` 必须属于目标月份且不超过昨天。留空时历史月份取月末，当月取昨天。
+- 网电/现场看板使用抓数时写入的真实区间和取数日期，不会在打开旧 HTML 时自动变更。
+- 现有 `~/.gd-crm/config.json` 若仍写死 `ym`（或定时任务写死环境变量），需留空才会自动滚月；明确需要复盘历史月份时才指定。
+- 升级后需从源头重抓本期 JSON。旧版 `net_data_raw.json`、`net_dept.json`、`net_hist.json` 和未记录日期的媒介数据无法验证，不允许混用。手工抓取的 `net_media_med.json` 可保存 `"range": {"sdate": "...", "edate": "..."}`，或在解析时用 `--source-start YYYY-MM-DD --source-end YYYY-MM-DD` 声明**真实抓数区间**。不可给旧数据补写新日期。
+- 三方营销源 HTML 只能使用月初起连续完整日；仅两个相邻完整月份可使用 `--oct` 做全月环比，月中早报不传。仓库之外的导出程序须同步保证截止到昨天。
+
+离线回归测试（不会连接 CRM）：`python -m unittest discover -s tests -v`。
 
 ---
 

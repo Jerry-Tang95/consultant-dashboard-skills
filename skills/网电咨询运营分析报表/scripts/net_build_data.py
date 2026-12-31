@@ -3,16 +3,35 @@
 import json
 import os
 from gd_config import cfg, params
+from gd_dates import validate_range, range_meta, validate_trend
 C = cfg()
 
 OUT = C["out"]
-WHOLE = json.load(open(os.path.join(OUT, "net_data_raw.json"), encoding="utf-8"))["whole"]
+RAW = json.load(open(os.path.join(OUT, "net_data_raw.json"), encoding="utf-8"))
+WHOLE = RAW["whole"]
 DEPT = json.load(open(os.path.join(OUT, "net_dept.json"), encoding="utf-8"))
 try:
     SHI = json.load(open(os.path.join(OUT, "dashboard_data.json"), encoding="utf-8"))
 except FileNotFoundError:
     SHI = {}   # 没跑过现场时，双线对照相关字段为空
 HIST = json.load(open(os.path.join(OUT, "net_hist.json"), encoding="utf-8"))
+
+# 防止跨月或跨日复用上次的 JSON（包括手工生成的旧版历史文件）。
+try:
+    window = validate_range(RAW["range"], today=C["as_of"])
+    period = range_meta(window)
+    if window[0].isoformat()[:7] != C["ym"] or DEPT["range"] != period:
+        raise ValueError("全院、科室和配置月份的统计区间不一致")
+    # 以已抓取的截止日为准，而非以打开/组装当天倒推。
+    validate_trend(HIST, window)
+except (KeyError, TypeError, ValueError) as exc:
+    raise SystemExit(f"网电数据区间校验失败：{exc}；请重跑 net_dept、net_fetch、net_hist") from exc
+
+# 现场双线必须同窗；没有日期元数据或区间不吻合时不展示比较。
+if SHI and any((SHI.get("range") or {}).get(k) != v for k, v in period.items()):
+    print("现场数据统计区间不一致或缺失，隐藏网电 vs 现场对照")
+    SHI = {}
+
 
 G4 = ["新客首次", "新客二次", "新客", "老客"]
 BOARDS = ["颌面整形", "正颌整形", "正畸项目", "整形其他"]
@@ -109,8 +128,8 @@ for c in cons:
     cpg[c["name"]] = one
 
 wt_all = {k: sum((c["whole"] or {}).get(k, 0) for c in cons) for k in ("visits", "deals", "revenue")}
-wt_all["rate"] = round(wt_all["deals"] / wt_all["visits"] * 100, 2)
-wt_all["avg"] = round(wt_all["revenue"] / wt_all["deals"])
+wt_all["rate"] = round(wt_all["deals"] / wt_all["visits"] * 100, 2) if wt_all["visits"] else 0
+wt_all["avg"] = round(wt_all["revenue"] / wt_all["deals"]) if wt_all["deals"] else 0
 
 net_cohort = {}
 for g in G4:
@@ -121,11 +140,11 @@ for g in G4:
                      "revenue": r, "avg": round(r / q) if q else 0}
 
 data = {
-    "meta": {"month": C["ym"], "line": "网电"},
+    "meta": {"month": C["ym"], "line": "网电", "range": period, "take_date": RAW["take_date"]},
     "consultants": cons, "dept": dept_tot, "dept_groups": dept_groups,
     "project_totals": proj_tot, "project_groups": project_groups,
     "consultant_project_groups": cpg, "whole_total": wt_all,
-    "whole_hist": {"months": HIST["months"], "total": HIST["total"]},
+    "whole_hist": {"months": HIST["months"], "total": HIST["total"], "ranges": HIST["ranges"]},
     "net_cohort": net_cohort,
     "shi_total": ({k: SHI["whole_total"][k] for k in ("visits", "deals", "rate", "revenue", "avg")}
                   if SHI else {}),

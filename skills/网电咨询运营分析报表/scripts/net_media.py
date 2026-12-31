@@ -6,10 +6,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import net_lib as nb
-from gd_config import cfg, params
-C = cfg()
+from gd_dates import range_meta, report_window
+C = nb.C
 
 OUT = C["out"]
+period = range_meta(report_window(C["ym"], today=C["as_of"]))
 m, l = nb.fetch("netConsultantMediaChannel.rpx", "netConsultantMediaChannel_arg.rpx")
 
 # 列: 0建档 1预约 2预约率 3一级预约 4来院首 5来院次 6来院新 7来院老 8来院总 9首诊率
@@ -61,6 +62,6 @@ for t in sorted(types, key=lambda x: -x["revenue"]):
     kids = [s for s in sources if s["type"] == t["type"]]
     print(f"  {t['type'][:16]:<18} 来院{t['visits']:>5} 成交{t['deals']:>4} {t['rate']:>6.2f}% {t['revenue']:>12,.0f} 二级{len(kids)}个")
 
-json.dump({"types": types, "sources": sources, "people": people, "grand": grand},
+json.dump({"range": period, "types": types, "sources": sources, "people": people, "grand": grand},
           open(os.path.join(OUT, "net_media.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print("\n已存 net_media.json")

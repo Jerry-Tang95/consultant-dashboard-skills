@@ -9,23 +9,12 @@ C = cfg()
 
 UID = C["userid"]
 BASE = C["report_base"] + "/showReport.jsp"
-import calendar as _cal
 
-def _month_params(ym):
-    """按 YYYY-MM 生成报表参数（默认取 gd_config 里的 ym）；截止日不超过昨天。"""
-    import datetime as _dt
-    y, m = map(int, ym.split("-"))
-    last = _cal.monthrange(y, m)[1]
-    yesterday = _dt.date.today() - _dt.timedelta(days=1)
-    if (y, m) == (yesterday.year, yesterday.month):
-        last = min(last, yesterday.day)   # 当月只取到昨天，避免把今天半天的数据算进来
-    return ("&scale=100&w=1906&needQuery=1&sdate=%s-01&edate=%s-%02d" % (ym, ym, last) +
-            "&orgid=100&isadmin=NORMAL&userid=" + UID +
-            "&group=&emptype=&custlevel=&isOlap=&foldOnBegin=&deptempid=&grouporg="
-            "&company=&ismtype=&datetype=&datatype=&ym=" + ym + "&years=" + str(y) +
-            "&needFunctionBar=0&border=border%3A1px+solid+blue")
+def _month_params(ym, end_day=None, *, today=None):
+    """每次从已验证的业务日期区间构造参数，不改写旧月份 URL。"""
+    return params(ym, end_day, config=C, today=today)
 
-PARAMS = _month_params(C["ym"])
+
 OUT = C["out"]
 GUID = {"颌面整形": "3EA1105732D74ED8A0E990622F5A8C22",
         "正颌整形": "575D824EA39847328BDAAA0900AB17C3",
@@ -94,8 +83,9 @@ class T(HTMLParser):
             self.cell = None
 
 
-def fetch(rpx, form, extra=""):
-    url = f"{BASE}?rpx={rpx}&form={form}{extra}{PARAMS}"
+def fetch(rpx, form, extra="", *, ym=None, end_day=None, today=None):
+    query = _month_params(ym or C["ym"], end_day, today=today)
+    url = f"{BASE}?rpx={rpx}&form={form}{extra}{query}"
     raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120).read()
     p = T()
     p.feed(raw.decode("utf-8", errors="replace"))

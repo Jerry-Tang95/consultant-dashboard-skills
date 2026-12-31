@@ -7,6 +7,8 @@
 import argparse
 import json
 import os
+from gd_dates import business_today, validate_range
+from sanfang_extract import daily_range, validate_comparison
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TPL = os.path.join(HERE, "sanfang_template.html")
@@ -27,7 +29,18 @@ def main():
 
     html = tpl.replace("/*__DATA__*/", data_raw)
 
-    ym = (data.get("period") or "2026-01-01 ~ 2026-01-31").split(" ~ ")[0][:7]
+    today = business_today()
+    try:
+        cur = daily_range(data["trend"], today=today)
+        if data["period"] != f"{cur[0]} ~ {cur[1]}":
+            raise ValueError("period 与逐日数据区间不一致")
+        if data.get("oct"):
+            ps, pe = data["prev_period"].split(" ~ ")
+            prev = validate_range({"sdate": ps, "edate": pe}, today=today)
+            validate_comparison(cur, prev)
+        ym = cur[0].isoformat()[:7]
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        ap.error(f"三方看板日期元数据无效：{exc}；请重跑 sanfang_extract.py")
     name = a.name or f"三方营销质量看板_{ym}.html"
     os.makedirs(a.out, exist_ok=True)
     p = os.path.join(a.out, name)

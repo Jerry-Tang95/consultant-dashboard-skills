@@ -11,9 +11,11 @@
     python sanfang_extract.py --nov 11月报告.html --oct 10月报告.html --out D:\\DSH\\xxx
 """
 import argparse
+import datetime as dt
 import json
 import os
 import re
+from gd_dates import business_today, month_end, previous_month, validate_range
 
 FIELDS = ["建档量", "预约量", "一级预约量", "来院_新客首次", "来院_新客二次",
           "来院_新客", "来院_老客", "来院_总人数",
@@ -27,6 +29,30 @@ def load(path):
     if len(arrs) < 4:
         raise SystemExit(f"{path} 只找到 {len(arrs)} 段数组，报告结构可能变了")
     return arrs
+
+
+def daily_range(rows, *, today=None):
+    """导出报表应从月初逐日连续排列，且不含今天/未来。不能仅裁剪逐日数组，
+    因为媒介和咨询师汇总仍是原区间；发现不匹配要求重新导出源报告。
+    """
+    if not rows:
+        raise ValueError("报告无完整业务日")
+    days = [r["date"] for r in rows]
+    start, end = validate_range({"sdate": days[0], "edate": days[-1]}, today=today)
+    expected = [(start + dt.timedelta(days=i)).isoformat()
+                for i in range((end - start).days + 1)]
+    if days != expected:
+        raise ValueError("逐日日期必须从月初连续且无重复")
+    return start, end
+
+
+def validate_comparison(cur, prev):
+    if (prev[0].isoformat()[:7] != previous_month(cur[0].isoformat()[:7])
+            or cur[1] != month_end(cur[0].isoformat()[:7])
+            or prev[1] != month_end(prev[0].isoformat()[:7])):
+        raise ValueError("三方营销环比只允许两个相邻完整月份；早报不要传 --oct")
+
+
 
 
 def agg(rows):
@@ -76,6 +102,16 @@ def main():
     a = ap.parse_args()
 
     a_nov = load(a.nov)
+    today = business_today()
+    try:
+        cur_range = daily_range(a_nov[0], today=today)
+        prev_range = None
+        if a.oct:
+            a_oct = load(a.oct)
+            prev_range = daily_range(a_oct[0], today=today)
+            validate_comparison(cur_range, prev_range)
+    except (KeyError, TypeError, ValueError) as exc:
+        ap.error(f"统计日期校验失败：{exc}")
     trend = []
     for r in a_nov[0]:
         d = {"date": r["date"]}
@@ -90,8 +126,7 @@ def main():
 
     prev_media, prev_cons, oct_brief = {}, {}, None
     media_oct, cons_oct = [], []
-    if a.oct and os.path.exists(a.oct):
-        a_oct = load(a.oct)
+    if a.oct:
         media_oct, cons_oct = norm(a_oct[1]), norm(a_oct[3])
         tot_oct = agg(a_oct[1])
         oct_brief = brief(media_oct, tot_oct)
@@ -101,7 +136,8 @@ def main():
                                  "金额": m["成交总金额"]} for m in cons_oct}
 
     data = {
-        "period": f"{trend[0]['date']} ~ {trend[-1]['date']}",
+        "period": f"{cur_range[0]} ~ {cur_range[1]}",
+        "prev_period": f"{prev_range[0]} ~ {prev_range[1]}" if prev_range else None,
         "nov": brief(media, tot_nov),
         "oct": oct_brief,
         "trend": trend,

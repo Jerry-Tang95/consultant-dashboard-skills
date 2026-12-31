@@ -9,6 +9,7 @@ import os
 import urllib.request
 from html.parser import HTMLParser
 from gd_config import cfg, params
+from gd_dates import validate_range
 C = cfg()
 
 BASE = C["report_base"]
@@ -23,12 +24,15 @@ SECTIONS = [
 
 
 def build_url(section, sdate, edate, ym):
+    start, _ = validate_range({"sdate": sdate, "edate": edate}, today=C["as_of"])
+    if start.isoformat()[:7] != ym:
+        raise ValueError("ym 与 sdate/edate 不一致")
     return (
         f"{BASE}/showReport.jsp?rpx=oneSectionLevel1.rpx&scale=100&w=1906"
         f"&form=oneSectionLevel1_arg.rpx&needQuery=1&sdate={sdate}&edate={edate}"
         f"&orgid=100&isadmin=NORMAL&userid={USERID}"
         f"&group=&emptype=&custlevel=&isOlap=&foldOnBegin=&deptempid=&grouporg="
-        f"&company=&ismtype=&datetype=&datatype=&ym={ym}&years=2026"
+        f"&company=&ismtype=&datetype=&datatype=&ym={ym}&years={ym[:4]}"
         f"&needFunctionBar=0&border=border%3A1px+solid+blue&section={section}"
     )
 

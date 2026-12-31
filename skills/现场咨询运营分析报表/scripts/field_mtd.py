@@ -6,15 +6,14 @@
     python field_mtd.py --ym 2026-12 --ed 2026-12-05
 """
 import argparse
-import datetime as dt
 import json
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import net_lib as nb
 from gd_config import cfg
+from gd_dates import mtd_windows
 
 TPL = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -83,11 +82,9 @@ def total(rows):
 
 
 def fetch(ym, sday, eday):
-    """按目标月份重建参数：net_lib._month_params 只认整月/昨天，这里把截止日改成指定日。"""
-    p = nb._month_params(ym)
-    p = re.sub(r"edate=\d{4}-\d{2}-\d{2}", f"edate={ym}-{eday:02d}", p)
-    nb.PARAMS = p
-    main, left = nb.fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "")
+    if sday != 1:
+        raise ValueError("统计起始日必须是月初")
+    main, left = nb.fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", ym=ym, end_day=eday)
     return nb.parse(main, left)
 
 
@@ -103,22 +100,14 @@ def main():
     a = ap.parse_args()
 
     ym = a.ym
-    y, m = map(int, ym.split("-"))
-    if a.ed:
-        end = dt.date.fromisoformat(a.ed)
-    else:
-        end = dt.date.today() - dt.timedelta(days=1)
-    start = dt.date(y, m, 1)
+    try:
+        (start, end), (pstart, pend) = mtd_windows(ym, a.ed, today=nb.C["as_of"])
+    except ValueError as exc:
+        ap.error(str(exc))
+    y, m = start.year, start.month
     days = (end - start).days + 1
-
-    # 上月同期
-    pm_y, pm_m = (y, m - 1) if m > 1 else (y - 1, 12)
-    pstart = dt.date(pm_y, pm_m, 1)
-    last_day = (dt.date(pm_y + (pm_m == 12), (pm_m % 12) + 1, 1) - dt.timedelta(days=1)).day
-    pend = dt.date(pm_y, pm_m, min(end.day, last_day))
-
     cur = fetch(ym, 1, end.day)
-    prev = fetch(f"{pm_y}-{pm_m:02d}", 1, pend.day)
+    prev = fetch(pstart.isoformat()[:7], 1, pend.day)
     T, P = total(cur), total(prev)
 
     def dl(c, p, unit="%"):

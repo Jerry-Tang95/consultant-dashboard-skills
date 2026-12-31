@@ -43,6 +43,8 @@ for (t, s), v in sorted(srcs.items(), key=lambda x: -x[1]["revenue"]):
                      "revenue": v["revenue"], "rate": round(v["deals"] / max(v["visits"], 1) * 100, 2)})
 
 p = json.load(open(os.path.join(OUT, "net_dashboard_data.json"), encoding="utf-8"))
+if not d.get("range") or d["range"] != (p.get("meta") or {}).get("range"):
+    raise SystemExit("媒介数据统计区间与网电看板不一致，请重新抓取、解析再生成")
 p["net_media2"] = {
     "types": type_list,
     "sources": src_list,

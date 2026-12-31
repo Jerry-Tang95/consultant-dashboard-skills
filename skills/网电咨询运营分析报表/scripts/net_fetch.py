@@ -2,31 +2,19 @@
 """抓网电：全院表 + 整形科室口径 + 4 板块 Level2，输出 net_data_raw.json。"""
 import json
 import os
-import urllib.request
-from html.parser import HTMLParser
-from gd_config import cfg, params
-C = cfg()
-
-UID = C["userid"]
-BASE = C["report_base"] + "/showReport.jsp"
-PARAMS = ("&scale=100&w=1906&needQuery=1&sdate=2026-11-01&edate=2026-11-30"
-          "&orgid=100&isadmin=NORMAL&userid=" + UID +
-          "&group=&emptype=&custlevel=&isOlap=&foldOnBegin=&deptempid=&grouporg="
-          "&company=&ismtype=&datetype=&datatype=&ym=2026-11&years=2026"
-          "&needFunctionBar=0&border=border%3A1px+solid+blue")
-OUT = C["out"]
-GUID = {"颌面整形": "3EA1105732D74ED8A0E990622F5A8C22",
-        "正颌整形": "575D824EA39847328BDAAA0900AB17C3",
-        "正畸项目": "64B0983DFF2649FB9854AFCA00BA689A"}
-
-
-from net_lib import T, fetch, num, parse, PARAMS, GUID, OUT
+from net_lib import C, fetch, parse, GUID, OUT
+from gd_dates import report_window, range_meta
 
 
 if __name__ == '__main__':
     # ---- 全院 ----
-    nw = json.load(open(os.path.join(OUT, "net_whole.json"), encoding="utf-8"))
-    whole = parse(nw["main"], nw["left"])
+    window = report_window(C["ym"], today=C["as_of"])
+    period = range_meta(window)
+    # 本次按指定月份直接取全院表，不复用无法确认日期的旧 net_whole.json。
+    main, left = fetch("netConsultant.rpx", "netConsultant_arg.rpx")
+    whole = parse(main, left)
+    json.dump({"main": main, "left": left, "range": period},
+              open(os.path.join(OUT, "net_whole.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"网电全院：{len(whole)} 人")
     tot = {"visits": 0, "deals": 0, "revenue": 0}
     for n, d in whole.items():
@@ -34,7 +22,7 @@ if __name__ == '__main__':
             tot["visits"] += d["total"]["visits"]
             tot["deals"] += d["total"]["deals"]
             tot["revenue"] += d["total"]["revenue"]
-    print(f"逐人相加：{tot['visits']} / {tot['deals']} / {tot['revenue']:,.0f}  （报表合计 616/378/4,646,918）")
+    print(f"逐人相加：{tot['visits']} / {tot['deals']} / {tot['revenue']:,.0f}")
 
     # ---- 整形科室口径 ----
     m, l = fetch("netConsultantLevel1.rpx", "netConsultantLevel1_arg.rpx", "&section=PLASTIC")
@@ -56,6 +44,6 @@ if __name__ == '__main__':
         except Exception as e:
             print(f"  {pname} 失败: {type(e).__name__} {e}")
 
-    json.dump({"whole": whole, "dept": dept, "proj": proj}, open(os.path.join(OUT, "net_data_raw.json"), "w",
+    json.dump({"range": period, "take_date": str(C["as_of"]), "whole": whole, "dept": dept, "proj": proj}, open(os.path.join(OUT, "net_data_raw.json"), "w",
               encoding="utf-8"), ensure_ascii=False)
     print("\n已存 net_data_raw.json")

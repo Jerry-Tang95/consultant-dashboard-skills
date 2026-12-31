@@ -5,12 +5,12 @@
     GD_CRM_HOST     例：192.168.1.10:8080（不要带 http://）
     GD_CRM_USERID   CRM 的 userid（浏览器地址栏里 userid= 后面那串）
     GD_CRM_OUT      产物目录，默认 ~/gd-crm-out
-    GD_CRM_YM       报表月份，默认当月，格式 2026-11
+    GD_CRM_YM       报表月份，默认最近完整业务日所在月，格式 2026-11
 """
-import calendar
 import json
 import os
 from pathlib import Path
+from gd_dates import business_today, default_month, month_start, report_window
 
 DEFAULT_PATH = Path.home() / ".gd-crm" / "config.json"
 
@@ -29,28 +29,33 @@ def cfg():
     out = os.environ.get("GD_CRM_OUT") or data.get("out_dir") or str(Path.home() / "gd-crm-out")
     ym = os.environ.get("GD_CRM_YM") or data.get("ym") or ""
 
-    if not sym_ok(ym):
-        import datetime
-        d = datetime.date.today()
-        ym = f"{d.year}-{d.month:02d}"
+    today = business_today()
+    if not ym:
+        ym = default_month(today)
+    # 显式配置错误不静默改成其他月份。
+    month_start(ym)
 
     base = host if host.startswith("http") else ("http://" + host if host else "")
     os.makedirs(out, exist_ok=True)
-    return {"host": host, "base": base, "userid": userid, "out": out, "ym": ym,
+    return {"host": host, "base": base, "userid": userid, "out": out, "ym": ym, "as_of": today,
             "report_base": base + "/bmsprd/reportJsp" if base else ""}
 
 
 def sym_ok(ym):
-    return bool(ym) and len(ym.split("-")) == 2
+    try:
+        month_start(ym)
+        return True
+    except ValueError:
+        return False
 
 
-def params(ym=None):
-    c = cfg()
+def params(ym=None, end_day=None, *, config=None, today=None):
+    c = config if config is not None else cfg()
     ym = ym or c["ym"]
-    y, m = ym.split("-")[0], ym.split("-")[1]
-    last = calendar.monthrange(int(y), int(m))[1]
+    start, end = report_window(ym, end_day=end_day, today=today or c["as_of"])
+    y = ym[:4]
     return (
-        f"&scale=100&w=1906&needQuery=1&sdate={ym}-01&edate={ym}-{last:02d}"
+        f"&scale=100&w=1906&needQuery=1&sdate={start}&edate={end}"
         f"&orgid=100&isadmin=NORMAL&userid={c['userid']}"
         "&group=&emptype=&custlevel=&isOlap=&foldOnBegin=&deptempid=&grouporg="
         f"&company=&ismtype=&datetype=&datatype=&ym={ym}&years={y}"

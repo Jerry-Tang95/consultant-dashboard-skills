@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>网电咨询运营看板 · 2026年11月</title>
+<title>网电咨询运营看板 · {{YM}}</title>
 <style>
 :root{
   --navy:#16324F; --navy2:#2A5478; --gold:#B8894A; --red:#A63D4E; --green:#2E7355;
@@ -511,14 +511,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
     ' 成交 / '+cur.rate.toFixed(2)+'% / '+money(cur.revenue)+' 元）。'+
     '②客群 ③矩阵 ⑤项目 与原始表为<b>整形口径</b>；①总榜 ④画像 ⑥媒介 ⑦人效 为<b>全院口径</b>。网电与现场不可相加。';
 
-  const _ym=(DATA.meta||{}).month||''; const _y=_ym.slice(0,4), _m=parseInt(_ym.slice(5))||1;
-  const _last=new Date(+_y,_m,0).getDate();
-  const _period=`${_ym}-01 ~ ${_ym}-${String(Math.min(_last,new Date().getDate()-1)).padStart(2,'0')}`;
+  const _meta=DATA.meta||{}, _ym=_meta.month||'', _range=_meta.range||{};
+  const _period=_range.sdate&&_range.edate ? _range.sdate+' ~ '+_range.edate : '未记录统计区间';
   document.title='网电咨询运营看板 · '+_ym;
   const _set=(id,v)=>{const e=document.getElementById(id); if(e) e.innerHTML=v;};
   _set('brandSub', _ym.slice(0,4)+'年'+(+_ym.slice(5))+'月 · 网电咨询师');
   _set('footPeriod','周期：'+_period);
-  _set('footFetch','取数：'+new Date().toISOString().slice(0,10));
+  _set('footFetch','取数：'+(_meta.take_date||'未记录'));
   _set('pageH2', `网电咨询运营看板 · ${+_ym.slice(5)} 月总览 <span class="badge">全院</span>`);
   _set('wfTitle', `环比归因 · ${prevLab} → ${curLab}`);
   _set('deptSub', `${curLab}整形板块成交金额 · 右侧为占科室比`);
@@ -527,7 +526,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
   const tt=document.getElementById('trendTitle');
   if(tt) tt.textContent = T.length===3 ? '三个月趋势' : `近 ${T.length} 期趋势`;
   const ts=document.getElementById('trend_sub');
-  if(ts) ts.textContent=H.months.map(x=>x.slice(5)).join(' / ')+' 月 · 全院开单业绩与成交率';
+  if(ts) ts.textContent=(H.ranges||[]).map(r=>r.sdate.slice(5)+'~'+r.edate.slice(5)).join(' / ')+' · 全院开单业绩与成交率';
 
   /* 现场线没有本月数据时，客群双线不可比，直接隐藏 */
   const _shi=(DATA.shi_total||{});

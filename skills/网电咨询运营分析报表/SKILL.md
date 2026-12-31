@@ -22,6 +22,14 @@ metadata:
 | `网电咨询运营看板_YYYY-MM.html` | CRM 报表引擎（`*.rpx` 实时抓） | 10 个 |
 | `三方营销质量看板_YYYY-MM.html` | 已导出的三方营销报告 HTML | 9 个 |
 
+## 业务日期口径（跨月/跨年）
+
+- 统一北京时间。缺省月份为最近完整业务日所在月（每月 1 日自动选择上月）；显式指定当月且尚无完整日时停止，不发请求，不生成空看板。定时任务必须检查非零退出码，禁止继续发送旧文件。
+- 历史月份全月、未结月份到昨天。满月趋势是三个完整月；月中仅两期同期，短月截到其月末并明确显示两段实际日期。禁止拼接非法月份日期或写死年份。
+- `--ed` 必须属于目标月份且不晚于昨天。看板周期、取数日期以持久化的区间元数据为准，不按打开页面的时间计算。
+- 已部署配置如写死 `ym`，要留空才会自动滚月。升级后重抓源文件，不要给旧数据填新日期。
+
+
 ## When to Use
 
 - 「出网电的看板」「网电咨询师这个月怎么样」
@@ -88,8 +96,8 @@ http://<你的CRM主机:端口>/bmsprd/reportJsp/queryReport.jsp
 
 ## 生成流程
 
-1. 抓 `netConsultant.rpx`（当月 + 前两月合计）→ `scripts/net_fetch.py`
-2. 抓 `netConsultantLevel1.rpx?section=PLASTIC` 和 3 个板块的 Level2 → `scripts/net_fetch.py --dept`
+1. 抓 `netConsultant.rpx` 当期 → `scripts/net_fetch.py`；动态历史趋势 → `scripts/net_hist.py`
+2. 抓 `netConsultantLevel1.rpx?section=PLASTIC` 和 3 个板块的 Level2 → `scripts/net_dept.py`
 3. `scripts/net_build_data.py` 生成 `net_dashboard_data.json`（结构同现场看板）
 4. 复用现场模板 `net_template.html`，注入 `/*__DATA__*/`
 5. 浏览器自检：板块数 10、总榜 40 行、客群 205 行、项目 200 行、`window.__ERR__` 为空
@@ -167,7 +175,7 @@ python sanfang_build.py --data "<输出目录>/sanfang_data.json" --out "<输出
 ### 三方校验
 
 - 媒介行数 / 咨询师行数 = 报告声明数量（如 70 / 16）
-- 逐日行数 = 当月天数
+- 逐日日期从 1 日开始、连续无重复、截止不晚于昨天；满月行数 = 当月天数，早报 = 已完整天数。传 `--oct` 时强制校验两个相邻完整月份。
 - 媒介加总的 建档/来院/成交/金额 = 报告「核心结论」的四项
 - 四象限四块点数之和 = 媒介总数；零成交 + 有成交 = 媒介总数
 - 浏览器控制台无报错；窄屏（<1100px）导航只留序号
@@ -183,7 +191,7 @@ python net_mtd.py --ym 2026-12 --ed 2026-12-05 --out "<输出目录>"
 - 抓当月 1 日~指定日，附**上月同期**（同月同日至）对比，避免拿半月比全月
 - 页面只有：5 个 KPI（含同期涨跌）+ 客群结构 + 咨询师榜 + 口径
 - 不做三月趋势、不做全月环比——那些留给月末的正式看板
-- `net_mtd.fetch()` 每次从 `ORIG` 重建参数；直接对 `nb.PARAMS` 连续 replace 会因基准已被改写而抓错区间（踩过）
+- `net_mtd.fetch()` 直接传目标月份与截止日，由公共日期模块严格校验并生成参数，不再替换旧 URL。
 
 ## 月中出「月度看板」怎么处理（2026-12 实践）
 
@@ -192,16 +200,19 @@ python net_mtd.py --ym 2026-12 --ed 2026-12-05 --out "<输出目录>"
 ```bash
 export GD_CRM_YM=2026-12 GD_CRM_OUT="D:/DSH/整形运营分析_2026-12"
 python net_dept.py            # Level1/Level2 → net_dept.json
-python net_fetch.py           # 全院 → net_data_raw.json（需先有 net_whole.json）
-python net_media_dim.py && python net_build_data.py && python net_media_build.py
+python net_fetch.py           # 直接抓全院 → net_whole.json / net_data_raw.json
+python net_hist.py            # 自动抓同窗口历史
+python net_media_dim.py       # 需实际区间元数据（或 --source-start/--source-end）
+python net_build_data.py && python net_media_build.py
 python build_net_dashboard.py
 ```
 
 月中只有几天时：
 
-- `net_hist.json` 只放**两期同期**（上月 1~5 日 + 本月 1~5 日），模板会自动把趋势标题改成「近 2 期趋势」，KPI 显示「较上期」——拿 5 天比上月全月是假结论。
+- 月中 `net_hist.py` 自动生成 `net_hist.json` 的**两期同期**（上月 1~5 日 + 本月 1~5 日），模板会自动把趋势标题改成「近 2 期趋势」，KPI 显示「较上期」——拿 5 天比上月全月是假结论。
 - 10 月这类更早月份**查不到部分区间**（CRM 只保留整月），所以做不了三期同期，只能用两期。
-- 现场线当月未出数时，`DATA.shi_total` 为空，模板会自动隐藏「客群：网电 vs 现场」卡。
+- 现场线未出数或实际区间不同，`DATA.shi_total` 为空，模板会自动隐藏「客群：网电 vs 现场」卡。
+- 手工抓的 `net_media_med.json` 必须写入实际 `range.sdate/edate`，或执行 `python net_media_dim.py --source-start <真实起日> --source-end <真实止日>`；不允许将旧媒介数据注入新周期。
 - `net_fetch.py` 曾因 `from net_lib import ...` 漏了 `parse` 而 NameError，已补。
 
 ## 已知现象（示例月份）

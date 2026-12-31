@@ -8,7 +8,6 @@
 CDP 端口没开时自动拉起一个独立的无头 Edge（不碰用户正在用的浏览器窗口）。
 """
 import argparse
-import calendar
 import json
 import os
 import shutil
@@ -18,6 +17,7 @@ import sys
 import time
 import urllib.request
 from gd_config import cfg, params
+from gd_dates import month_end, report_window
 C = cfg()
 
 BASE = C["report_base"]
@@ -35,9 +35,10 @@ BROWSERS = [
 
 
 def ym_bounds(ym):
-    y, m = int(ym[:4]), int(ym[5:7])
-    last = calendar.monthrange(y, m)[1]
-    return f"{y}-{m:02d}-01", f"{y}-{m:02d}-{last:02d}", f"{y}-{m:02d}"
+    start, end = report_window(ym, today=C["as_of"])
+    if end != month_end(ym):
+        raise ValueError(f"{ym} 尚未结月，请使用 field_month.py 或 field_mtd.py 查看同期")
+    return start.isoformat(), end.isoformat(), ym
 
 
 def whole_url(ym):
@@ -144,8 +145,13 @@ def main():
     import fetch_level1
 
     print(f"=== 0/4 预检（确认报表接口可用）===")
-    s1, e1, y1 = ym_bounds(a.ym)
-    s2, e2, y2 = ym_bounds(a.prev)
+    try:
+        s1, e1, y1 = ym_bounds(a.ym)
+        s2, e2, y2 = ym_bounds(a.prev)
+        if y2 >= y1:
+            raise ValueError("对比月必须早于报表月")
+    except ValueError as exc:
+        ap.error(str(exc))
     ok, rows, positive, msg = fetch_level1.health(s1, e1, y1)
     print(f"  {'✅' if ok else '❌'} {a.ym} 无创: {msg}")
     if not ok:

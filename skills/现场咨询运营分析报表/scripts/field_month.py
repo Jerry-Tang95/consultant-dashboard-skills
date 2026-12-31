@@ -12,8 +12,6 @@
     python field_month.py --ym 2026-12 --out D:\\DSH\\整形运营分析_2026-12
 """
 import argparse
-import calendar
-import datetime as dt
 import json
 import os
 import re
@@ -22,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import net_lib as nb
 from gd_config import cfg
+from gd_dates import trend_windows, range_meta
 
 GROUPS = ["新客首次", "新客二次", "新客", "老客", "合计"]
 TOTAL_KEYS = ("合计", "合计:", "汇总", "汇总:")
@@ -49,10 +48,10 @@ def total_of(rows):
 SECTIONS = ["NONINVASIVE", "PLASTIC", "SKIN", "STOMATOLOGY", "CNMED"]
 
 
-def dept_hist_same_window(ym, end_day, pym):
+def dept_hist_same_window(ym, end_day, pym, prev_end_day):
     """5 个科室同窗口合计（oneSectionLevel1），用于科室贡献的同口径环比。"""
-    def tot(sec, month):
-        m, _ = fetch("oneSectionLevel1.rpx", "oneSectionLevel1_arg.rpx", f"&section={sec}", month, end_day)
+    def tot(sec, month, cutoff):
+        m, _ = fetch("oneSectionLevel1.rpx", "oneSectionLevel1_arg.rpx", f"&section={sec}", month, cutoff)
         for row in m:
             if len(row) > 7 and row[1].strip() == "总合计" and row[2].strip() in ("合计", "合计:"):
                 return {"visits": int(num(row[3])), "deals": int(num(row[4])),
@@ -61,7 +60,7 @@ def dept_hist_same_window(ym, end_day, pym):
 
     out = {}
     for sec in SECTIONS:
-        c, pv = tot(sec, ym), tot(sec, pym)
+        c, pv = tot(sec, ym, end_day), tot(sec, pym, prev_end_day)
         if c and pv:
             out[sec] = [pv, c]
     return out
@@ -125,15 +124,11 @@ def fetch_media_cons(ym, end_day, names):
 
 
 def params_for(ym, end_day=None):
-    p = nb._month_params(ym)
-    if end_day:
-        p = re.sub(r"edate=\d{4}-\d{2}-\d{2}", f"edate={ym}-{end_day:02d}", p)
-    return p
+    return nb._month_params(ym, end_day)
 
 
 def fetch(rpx, form, extra="", ym=None, end_day=None):
-    nb.PARAMS = params_for(ym, end_day)
-    return nb.fetch(rpx, form, extra)
+    return nb.fetch(rpx, form, extra, ym=ym, end_day=end_day)
 
 
 def num(s):
@@ -228,11 +223,15 @@ def main():
     ap.add_argument("--ym", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    ym, y, m = a.ym, int(a.ym[:4]), int(a.ym[5:])
+    ym = a.ym
+    try:
+        windows = trend_windows(ym, today=nb.C["as_of"])
+    except ValueError as exc:
+        ap.error(str(exc))
+    start, end = windows[-1]
+    pstart, pend = windows[-2]
+    pym, end_day = pstart.isoformat()[:7], end.day
     os.makedirs(a.out, exist_ok=True)
-
-    today = dt.date.today() - dt.timedelta(days=1)
-    end_day = today.day if (today.year, today.month) == (y, m) else calendar.monthrange(y, m)[1]
 
     # 全院（现场线）
     wm, wl = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", ym, end_day)
@@ -340,25 +339,16 @@ def main():
     dept_groups["合计:"] = dept
 
     # 历史（上月同期 / 本月至今）
-    hist = {"months": [], "total": []}
-    py, pm = (y, m - 1) if m > 1 else (y - 1, 12)
-    pym = f"{py}-{pm:02d}"
-    pm, pl = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", pym, end_day)
+    hist = {"months": [], "total": [], "ranges": []}
+    pm, pl = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", pym, pend.day)
     ppl = nb.parse(pm, pl)
     ptot = total_of(ppl)
-
-    full_month = end_day == calendar.monthrange(y, m)[1]
-    pym2 = None
-    if full_month:
-        py2, pmo2 = int(pym[:4]), int(pym[5:])
-        py2, pm2 = (py2, pmo2 - 1) if pmo2 > 1 else (py2 - 1, 12)
-        pym2 = f"{py2}-{pm2:02d}"
-        try:
-            m2, l2 = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", pym2, end_day)
-            ppl2 = nb.parse(m2, l2)
-            ptot2 = total_of(ppl2)
-        except Exception:
-            ptot2 = None
+    historical_pairs = [(windows[-2], ptot), (windows[-1], whole_total_raw)]
+    if len(windows) == 3:
+        s2, e2 = windows[0]
+        m2, l2 = fetch("fieldConsultant.rpx", "fieldConsultant_arg.rpx", "", s2.isoformat()[:7], e2.day)
+        ptot2 = total_of(nb.parse(m2, l2))
+        historical_pairs.insert(0, (windows[0], ptot2))
     def gsum(rows):
         out = {}
         for rec in rows.values():
@@ -371,16 +361,10 @@ def main():
             v["avg"] = round(v["revenue"] / v["deals"], 2) if v["deals"] else 0
         return out
 
-    cohort_hist = {"2026-11": {}, "2026-12": {}}
-
-    pairs = [(pym, ptot), (ym, whole_total_raw)]
-    if pym2 and ptot2:
-        pairs.insert(0, (pym2, ptot2))
-    for label, tot in pairs:
-        if not tot:
-            continue
-        hist["months"].append(label)
+    for window, tot in historical_pairs:
+        hist["months"].append(window[0].isoformat()[:7])
         hist["total"].append(pack(tot))
+        hist["ranges"].append(range_meta(window))
 
     data = {
         "month": ym,
@@ -417,12 +401,12 @@ def main():
                                **pack(r.get("total") or zero())} for n, r in whole.items()],
         "whole_hist": hist,
         "whole_media_l1": media_l1,
-        "whole_cohort_hist": {"2026-11": gsum(ppl), "2026-12": gsum(whole)},
-        "dept_hist": dept_hist_same_window(ym, end_day, pym),
+        "whole_cohort_hist": {pym: gsum(ppl), ym: gsum(whole)},
+        "dept_hist": dept_hist_same_window(ym, end_day, pym, pend.day),
     }
     data["whole_hist"]["dept"] = data["dept_hist"]
-    data["range"] = {"sdate": f"{ym}-01", "edate": f"{ym}-{end_day:02d}", "prev": pym}
-    data["take_date"] = str(today)
+    data["range"] = dict(range_meta(windows[-1]), prev=pym)
+    data["take_date"] = str(nb.C["as_of"])
     p = os.path.join(a.out, "dashboard_data.json")
     json.dump(data, open(p, "w", encoding="utf-8"), ensure_ascii=False)
     print("写出", p, os.path.getsize(p), "字节")

@@ -6,8 +6,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import net_lib as nb
-from gd_config import cfg, params
-C = cfg()
+from gd_dates import range_meta, report_window
+C = nb.C
 
 OUT = C["out"]
 GUID = {"颌面整形": "3EA1105732D74ED8A0E990622F5A8C22",
@@ -38,6 +38,7 @@ def parse2(main):
     return out
 
 
+period = range_meta(report_window(C["ym"], today=C["as_of"]))
 m, _ = nb.fetch("netConsultantLevel1.rpx", "netConsultantLevel1_arg.rpx", "&section=PLASTIC")
 dept = parse2(m)
 print(f"整形 · 网电：{len([k for k in dept if k != '__total__'])} 人")
@@ -56,6 +57,6 @@ for pname, g in GUID.items():
     print(f"  {pname}: {len([k for k in pr if k != '__total__'])} 人 / {tt.get('visits')} / "
           f"{tt.get('deals')} / {tt.get('revenue', 0):,.0f}")
 
-json.dump({"dept": dept, "proj": proj}, open(os.path.join(OUT, "net_dept.json"), "w", encoding="utf-8"),
+json.dump({"range": period, "dept": dept, "proj": proj}, open(os.path.join(OUT, "net_dept.json"), "w", encoding="utf-8"),
           ensure_ascii=False)
 print("已存 net_dept.json")
