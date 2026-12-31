@@ -1225,7 +1225,7 @@ function exportCSV(id){
     ['四板块人数相加 vs 整形合计（会重复）', fmt(boards.reduce((a,b)=>a+D.project_totals[b].visits,0)), fmt(D.dept.visits), false],
     ['客群（新客+老客）逐人相加 = 逐人业绩合计', fmt(sumP(c=>c.whole_groups['新客'].revenue+c.whole_groups['老客'].revenue)), fmt(sumP(c=>c.whole.revenue)), true],
     ['逐人相加 vs 报表合计（差 271 元四舍五入）', fmt(sumP(c=>c.whole.revenue)), fmt(T.revenue), false],
-    ['网电 + 现场 ≠ 科室业绩（不可相加）', fmt(T.revenue)+' + '+fmt(D.shi_total.revenue), '—', false],
+    ['网电 + 现场 ≠ 科室业绩（不可相加）', (D.shi_total&&D.shi_total.revenue) ? fmt(T.revenue)+' + '+fmt(D.shi_total.revenue) : '—', '—', false],
   ];
   document.querySelector('#tbl_check tbody').innerHTML=rows.map(([a,b,c,ok])=>`<tr>
     <td>${a}</td><td class="num">${b}</td><td class="num">${c}</td>

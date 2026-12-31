@@ -319,6 +319,12 @@ class ScriptIntegration(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     s.validate_comparison(tuple(map(D, cur)), tuple(map(D, prev)))
 
+    def test_net_template_guards_missing_field_compare(self):
+        """现场线缺数据/区间不一致时 shi_total 为空，校验表的双线行不能拼出 NaN。"""
+        tpl = (NET / "net_template.html").read_text(encoding="utf-8")
+        self.assertNotIn("'网电 + 现场 ≠ 科室业绩（不可相加）', fmt(T.revenue)", tpl)
+        self.assertIn("(D.shi_total&&D.shi_total.revenue) ? fmt(T.revenue)+' + '+fmt(D.shi_total.revenue) : '—'", tpl)
+
 
 if __name__ == "__main__":
     unittest.main()
